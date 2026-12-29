@@ -1,0 +1,110 @@
+groups:
+  - name: edxso-core
+    rules:
+      # Fires when the browser synthetic check fails for 2 minutes, stops
+      # reporting (no push for >150s), or has never reported at all.
+      - alert: GenerateBroken
+        expr: |
+          (synthetic_generate_success == 0)
+          or on() (time() - synthetic_last_run_timestamp_seconds > 150)
+          or on() (absent(synthetic_last_run_timestamp_seconds) == 1)
+        for: 2m
+        labels:
+          severity: critical
+          service: ai-studio
+          component: frontend
+        annotations:
+          summary: "Generate is broken in the browser"
+          description: "The Playwright check of the Generate button has failed for 2 minutes, stopped reporting, or never ran. Verify the frontend API base URL, the /api proxy, and POST /api/generate. Runbook: docs/runbooks/incident-response.md#generate-broken"
+
+      - alert: NoWorkers
+        expr: edxso_live_workers == 0
+        for: 1m
+        labels:
+          severity: critical
+          service: ai-studio
+          component: worker
+        annotations:
+          summary: "No live RQ workers"
+          description: "Zero RQ workers have been registered for 1 minute. Queued jobs cannot run. Check `docker compose ps worker` and worker logs. Runbook: docs/runbooks/incident-response.md#no-workers"
+
+      - alert: QueueStuck
+        expr: edxso_oldest_queued_job_age_seconds > 180
+        labels:
+          severity: warning
+          service: ai-studio
+          component: queue
+        annotations:
+          summary: "Oldest queued job is over 3 minutes old"
+          description: "A job has been queued for more than 180 seconds. Check worker count, Redis queue length, and reconciler logs. Runbook: docs/runbooks/incident-response.md#queue-stuck"
+
+      - alert: ErrorsHigh
+        expr: |
+          (
+            sum(rate(http_requests_total{status=~"5.."}[2m]))
+            / clamp_min(sum(rate(http_requests_total[2m])), 0.000001)
+          ) > 0.05
+          and sum(rate(http_requests_total[2m])) > 0
+        for: 2m
+        labels:
+          severity: critical
+          service: ai-studio
+          component: api
+        annotations:
+          summary: "More than 5% of API requests are returning 5xx"
+          description: "The 5xx ratio has been above 5% for 2 minutes. Inspect API logs by request_id and recent deploys. Runbook: docs/runbooks/incident-response.md#errors-high"
+
+      - alert: JobFailures
+        expr: |
+          (
+            sum(edxso_jobs_failed_5m)
+            / clamp_min(sum(edxso_jobs_finished_5m), 1)
+          ) > 0.10
+          and sum(edxso_jobs_finished_5m) >= 2
+        labels:
+          severity: warning
+          service: ai-studio
+          component: worker
+        annotations:
+          summary: "More than 10% of jobs failed in the last 5 minutes"
+          description: "Job failure ratio over the 5-minute window exceeds 10% (with at least 2 finished jobs). Check worker logs, FAIL_RATE, and upstream errors. Failed jobs are refunded automatically via credit release. Runbook: docs/runbooks/incident-response.md#job-failures"
+
+      # Task 7 security alerts
+      - alert: RepeatedAuthFailures
+        expr: |
+          sum(increase(auth_failures_total[5m])) > 20
+          and sum(rate(auth_failures_total[5m])) > 0.05
+        for: 1m
+        labels:
+          severity: warning
+          service: ai-studio
+          component: api
+          category: security
+        annotations:
+          summary: "Repeated authentication/authorization failures"
+          description: "More than 20 failed logins or rejected tokens in 5 minutes. Possible credential stuffing or token abuse. Check API logs and source IPs. Runbook: docs/runbooks/incident-response.md#repeated-auth-failures"
+
+      - alert: AbnormalRequestVolume
+        expr: |
+          sum(rate(http_requests_total[2m])) > 25
+          or sum(rate(http_requests_total{route="/api/jobs",status=~"2.."}[2m])) > 10
+        for: 2m
+        labels:
+          severity: warning
+          service: ai-studio
+          component: api
+          category: security
+        annotations:
+          summary: "Abnormal API request volume"
+          description: "API request rate is well above the normal demo baseline, or /api/jobs is being polled excessively. Check per-user rates and 429 responses. Runbook: docs/runbooks/incident-response.md#abnormal-request-volume"
+
+      - alert: ScrapingRateLimited
+        expr: sum(increase(rate_limit_hits_total[5m])) > 10
+        labels:
+          severity: warning
+          service: ai-studio
+          component: api
+          category: security
+        annotations:
+          summary: "Sustained rate-limit hits (possible scraping)"
+          description: "More than 10 requests were rejected with 429 in the last 5 minutes. Review the user/bucket in API logs. Runbook: docs/runbooks/incident-response.md#scraping-rate-limited"

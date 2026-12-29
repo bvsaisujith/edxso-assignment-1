@@ -90,10 +90,11 @@ services:
         - python
         - -c
         - "import socket, sys; from rq import Worker; from app.queueing import redis_connection; host = socket.gethostname(); sys.exit(0 if any(w.name.startswith(host + '-') for w in Worker.all(connection=redis_connection())) else 1)"
-      interval: 15s
-      timeout: 5s
+      # Importing RQ can take a few seconds on a busy laptop; keep the timeout generous.
+      interval: 30s
+      timeout: 15s
       retries: 3
-      start_period: 15s
+      start_period: 20s
 
   reconciler:
     image: edxso-app:${IMAGE_TAG:-dev}
@@ -112,8 +113,8 @@ services:
         - python
         - -c
         - "import sys; from app.queueing import redis_connection; sys.exit(0 if redis_connection().exists('reconciler:heartbeat') else 1)"
-      interval: 15s
-      timeout: 5s
+      interval: 30s
+      timeout: 15s
       retries: 3
       start_period: 20s
 
@@ -133,6 +134,190 @@ services:
     networks:
       - edge
       - private
+
+  # ------------------------------------------------------------------ monitoring
+  exporter:
+    image: edxso-exporter:${IMAGE_TAG:-dev}
+    build:
+      context: ..
+      dockerfile: monitoring/exporter/Dockerfile
+    restart: unless-stopped
+    env_file:
+      - ../.env
+    ports:
+      - "127.0.0.1:${EXPORTER_PORT:-9100}:9100"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - private
+      - edge
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import sys, urllib.request; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:9100/metrics', timeout=3).status == 200 else 1)"
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 5s
+
+  pushgateway:
+    image: prom/pushgateway:v1.11.5
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${PUSHGATEWAY_PORT:-9091}:9091"
+    networks:
+      - private
+      - edge
+    healthcheck:
+      test: ["CMD", "wget", "--spider", "-q", "http://localhost:9091/-/healthy"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 5s
+
+  prometheus:
+    image: prom/prometheus:v3.17.0-busybox
+    restart: unless-stopped
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.retention.time=7d
+      - --web.enable-lifecycle
+    volumes:
+      - ../monitoring/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ../monitoring/prometheus/alerts.yml:/etc/prometheus/alerts.yml:ro
+      - promdata:/prometheus
+    ports:
+      - "127.0.0.1:${PROMETHEUS_PORT:-9090}:9090"
+    depends_on:
+      api:
+        condition: service_healthy
+      exporter:
+        condition: service_healthy
+      alertmanager:
+        condition: service_healthy
+    networks:
+      - private
+      - edge
+    healthcheck:
+      test: ["CMD", "wget", "--spider", "-q", "http://localhost:9090/-/healthy"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 10s
+
+  alert-sink:
+    image: edxso-alert-sink:${IMAGE_TAG:-dev}
+    build:
+      context: ..
+      dockerfile: monitoring/alert-sink/Dockerfile
+    restart: unless-stopped
+    volumes:
+      - alertsinkdata:/data
+    ports:
+      - "127.0.0.1:${ALERT_SINK_PORT:-9000}:9000"
+    networks:
+      - private
+      - edge
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import sys, urllib.request; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:9000/healthz', timeout=3).status == 200 else 1)"
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 5s
+
+  alertmanager:
+    image: prom/alertmanager:v0.35.1
+    restart: unless-stopped
+    command:
+      - --config.file=/etc/alertmanager/alertmanager.yml
+      - --storage.path=/alertmanager
+    volumes:
+      - ../monitoring/alertmanager/alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro
+      - amdata:/alertmanager
+    ports:
+      - "127.0.0.1:${ALERTMANAGER_PORT:-9093}:9093"
+    depends_on:
+      alert-sink:
+        condition: service_healthy
+    networks:
+      - private
+      - edge
+    healthcheck:
+      test: ["CMD", "wget", "--spider", "-q", "http://localhost:9093/-/healthy"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 5s
+
+  grafana:
+    image: grafana/grafana:13.4
+    restart: unless-stopped
+    environment:
+      GF_SECURITY_ADMIN_USER: ${GRAFANA_ADMIN_USER:-admin}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?set GRAFANA_ADMIN_PASSWORD in .env}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_AUTH_ANONYMOUS_ENABLED: "false"
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+      GF_SERVER_HTTP_PORT: "3000"
+    volumes:
+      - ../monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ../monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - grafanadata:/var/lib/grafana
+    ports:
+      - "127.0.0.1:${GRAFANA_PORT:-3000}:3000"
+    depends_on:
+      prometheus:
+        condition: service_healthy
+    networks:
+      - private
+      - edge
+    healthcheck:
+      test: ["CMD-SHELL", "wget --spider -q http://localhost:3000/api/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 8
+      start_period: 20s
+
+  synthetic:
+    image: edxso-synthetic:${IMAGE_TAG:-dev}
+    build:
+      context: ..
+      dockerfile: monitoring/synthetic/Dockerfile
+    restart: unless-stopped
+    env_file:
+      - ../.env
+    environment:
+      SYNTHETIC_URL: ${SYNTHETIC_URL:-http://web}
+      PUSHGATEWAY_URL: ${PUSHGATEWAY_URL:-http://pushgateway:9091}
+    depends_on:
+      web:
+        condition: service_healthy
+      pushgateway:
+        condition: service_healthy
+    networks:
+      - private
+      - edge
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import os, sys, time; p = '/tmp/synthetic_heartbeat'; sys.exit(0 if os.path.exists(p) and time.time() - os.path.getmtime(p) < 180 else 1)"
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 60s
 
   # Integration + unit tests: docker compose ... --profile test run --rm tests
   # Uses its own database (edxso_test) and Redis DB 1 so it never touches app data.
@@ -166,7 +351,7 @@ services:
   # Optional: enable with `--profile tunnel` and set CLOUDFLARE_TUNNEL_TOKEN in .env.
   # Public hostname -> tunnel -> http://web:80 (see docs/runbooks/cloudflare-tunnel.md).
   cloudflared:
-    image: cloudflare/cloudflared:latest
+    image: cloudflare/cloudflared:2026.12.2
     profiles: ["tunnel"]
     restart: unless-stopped
     command: ["tunnel", "--no-autoupdate", "run", "--token", "${CLOUDFLARE_TUNNEL_TOKEN:-}"]
@@ -186,3 +371,7 @@ networks:
 volumes:
   pgdata:
   redisdata:
+  promdata:
+  amdata:
+  grafanadata:
+  alertsinkdata:

@@ -28,8 +28,8 @@ echo "==> Deploy tag: $TAG (current: ${PREVIOUS:-none}, worker replicas: $WORKER
 
 export IMAGE_TAG="$TAG"
 
-echo "==> Building images edxso-app:$TAG and edxso-web:$TAG"
-"${COMPOSE[@]}" build api web
+echo "==> Building images tagged $TAG"
+"${COMPOSE[@]}" build api web exporter alert-sink synthetic
 
 echo "==> Ensuring Postgres and Redis are running"
 "${COMPOSE[@]}" up -d postgres redis

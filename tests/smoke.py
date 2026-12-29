@@ -74,6 +74,17 @@ def main() -> int:
     if status != 404:
         fail(f"/metrics should be 404 through nginx, got {status}")
 
+    # The shipped frontend bundle must call the relative /api path, never a
+    # hard-coded localhost address. This is the exact failure from the
+    # postmortem (a production bundle built against localhost:8000).
+    status, _, bundle = request("GET", "/app.js")
+    if status != 200:
+        fail(f"/app.js returned HTTP {status}")
+    lowered = bundle.lower()
+    for needle in ("localhost", "127.0.0.1", "0.0.0.0", ":8000"):
+        if needle in lowered:
+            fail(f"/app.js contains forbidden hard-coded API address marker {needle!r}")
+
     email = f"smoke-{uuid.uuid4().hex[:10]}@example.com"
     status, _, raw = request(
         "POST",
