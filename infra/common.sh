@@ -17,7 +17,7 @@ env_value() {
   if [[ -z "$line" ]]; then
     printf '%s' "$default"
   else
-    printf '%s' "${line#*=}"
+    printf '%s' "${line#*=}" | tr -d '\r'
   fi
 }
 
