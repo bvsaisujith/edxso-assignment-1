@@ -1,0 +1,188 @@
+name: edxso
+
+# Usage (from repo root):
+#   docker compose -f infra/docker-compose.yml --env-file .env up -d --build
+#   docker compose -f infra/docker-compose.yml --env-file .env --profile tunnel up -d
+# Only Nginx is published, on 127.0.0.1 (loopback). Postgres and Redis are
+# private: they sit on an internal network and publish no ports.
+
+x-app-build: &app-build
+  context: ..
+  dockerfile: Dockerfile
+  target: runtime
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:?set POSTGRES_USER in .env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: ${POSTGRES_DB:?set POSTGRES_DB in .env}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    networks:
+      - private
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+      start_period: 5s
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes", "--save", "", "--maxmemory-policy", "noeviction"]
+    volumes:
+      - redisdata:/data
+    networks:
+      - private
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+      start_period: 3s
+
+  api:
+    image: edxso-app:${IMAGE_TAG:-dev}
+    build: *app-build
+    restart: unless-stopped
+    env_file:
+      - ../.env
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - private
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import sys, urllib.request; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/readyz', timeout=3).status == 200 else 1)"
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+
+  worker:
+    image: edxso-app:${IMAGE_TAG:-dev}
+    restart: unless-stopped
+    command: ["python", "-m", "app.worker"]
+    env_file:
+      - ../.env
+    environment:
+      # Shell env overrides .env, so `FAIL_RATE=1.0 docker compose ... up -d --force-recreate worker`
+      # forces every attempt to fail for the demo. Normal value comes from .env.
+      FAIL_RATE: ${FAIL_RATE:-0.0}
+    depends_on:
+      api:
+        condition: service_healthy
+    networks:
+      - private
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import socket, sys; from rq import Worker; from app.queueing import redis_connection; host = socket.gethostname(); sys.exit(0 if any(w.name.startswith(host + '-') for w in Worker.all(connection=redis_connection())) else 1)"
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+
+  reconciler:
+    image: edxso-app:${IMAGE_TAG:-dev}
+    restart: unless-stopped
+    command: ["python", "-m", "app.reconciler"]
+    env_file:
+      - ../.env
+    depends_on:
+      api:
+        condition: service_healthy
+    networks:
+      - private
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import sys; from app.queueing import redis_connection; sys.exit(0 if redis_connection().exists('reconciler:heartbeat') else 1)"
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+
+  web:
+    image: edxso-web:${IMAGE_TAG:-dev}
+    build:
+      context: ..
+      dockerfile: web/Dockerfile
+    restart: unless-stopped
+    # Loopback only, for local checks and the synthetic browser test on this host.
+    # Public traffic arrives through the Cloudflare Tunnel, not this port.
+    ports:
+      - "127.0.0.1:${WEB_PORT:-8080}:80"
+    depends_on:
+      api:
+        condition: service_healthy
+    networks:
+      - edge
+      - private
+
+  # Integration + unit tests: docker compose ... --profile test run --rm tests
+  # Uses its own database (edxso_test) and Redis DB 1 so it never touches app data.
+  tests:
+    image: edxso-app-test:${IMAGE_TAG:-dev}
+    profiles: ["test"]
+    build:
+      context: ..
+      dockerfile: Dockerfile
+      target: test
+    env_file:
+      - ../.env
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/edxso_test
+      REDIS_URL: redis://redis:6379/1
+      QUEUE_NAME: jobs-test
+      WORK_MIN_SECONDS: "0"
+      WORK_MAX_SECONDS: "0"
+      FAIL_RATE: "0"
+      LOG_LEVEL: "WARNING"
+      APP_ENV: test
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - private
+    command: ["pytest", "-q"]
+
+  # Optional: enable with `--profile tunnel` and set CLOUDFLARE_TUNNEL_TOKEN in .env.
+  # Public hostname -> tunnel -> http://web:80 (see docs/runbooks/cloudflare-tunnel.md).
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    profiles: ["tunnel"]
+    restart: unless-stopped
+    command: ["tunnel", "--no-autoupdate", "run", "--token", "${CLOUDFLARE_TUNNEL_TOKEN:-}"]
+    depends_on:
+      web:
+        condition: service_healthy
+    networks:
+      - edge
+
+networks:
+  # Public-facing path: cloudflared <-> web. Only web also joins private.
+  edge:
+  # Internal only: no route to the internet, no published ports.
+  private:
+    internal: true
+
+volumes:
+  pgdata:
+  redisdata:
