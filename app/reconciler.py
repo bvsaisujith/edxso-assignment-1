@@ -21,7 +21,7 @@ from rq.job import Job
 
 from app.config import Settings, get_settings
 from app.credits import recover_stale_job
-from app.db import get_pool
+from app.db import get_worker_pool
 from app.logging_config import configure_logging
 from app.queueing import enqueue_job, redis_connection, rq_job_id
 
@@ -42,7 +42,7 @@ def reconcile_once(
     redis_conn: redis.Redis | None = None,
 ) -> dict[str, int]:
     settings = settings or get_settings()
-    pool = pool or get_pool()
+    pool = pool or get_worker_pool()
     rconn = redis_conn or redis_connection(settings)
     result = {"queued_reenqueued": 0, "stale_requeued": 0, "stale_failed": 0}
 

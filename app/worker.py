@@ -24,7 +24,7 @@ from app.credits import (
     handle_job_failure,
     touch_heartbeat,
 )
-from app.db import get_pool
+from app.db import get_worker_pool
 from app.logging_config import configure_logging, job_id_var, request_id_var
 from app.queueing import enqueue_job, redis_connection
 
@@ -42,7 +42,7 @@ def _simulate_work(settings: Settings, job_id: str, attempt: int) -> None:
         return
     interval = max(1.0, settings.heartbeat_interval_seconds)
     deadline = time.monotonic() + duration
-    pool = get_pool()
+    pool = get_worker_pool()
     while True:
         remaining = deadline - time.monotonic()
         if remaining <= 0:
@@ -59,7 +59,7 @@ def process_job(job_id: str, request_id: str | None = None) -> dict[str, Any]:
     settings = get_settings()
     job_id_var.set(str(job_id))
     request_id_var.set(request_id)
-    pool = get_pool()
+    pool = get_worker_pool()
 
     with pool.connection() as conn:
         job = claim_job(conn, str(job_id))
@@ -106,7 +106,7 @@ def main() -> None:
     settings = get_settings()
     configure_logging(settings.log_level)
     # Do not open the DB pool here: RQ forks a child per job on Linux, and
-    # connections must be created lazily inside that child (see get_pool()).
+    # connections must be created lazily inside that child (see get_worker_pool()).
     connection = redis_connection(settings)
     queue = Queue(settings.queue_name, connection=connection)
     worker = Worker(

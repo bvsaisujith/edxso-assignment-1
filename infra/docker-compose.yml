@@ -331,6 +331,9 @@ services:
     env_file:
       - ../.env
     environment:
+      # Owner URL for edxso_test: conftest.py treats DATABASE_URL as the base
+      # admin connection, then derives the edxso_api / edxso_worker /
+      # edxso_exporter test URLs from the *_DB_PASSWORD values in .env.
       DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/edxso_test
       REDIS_URL: redis://redis:6379/1
       QUEUE_NAME: jobs-test
@@ -349,7 +352,7 @@ services:
     command: ["pytest", "-q"]
 
   # Optional: enable with `--profile tunnel` and set CLOUDFLARE_TUNNEL_TOKEN in .env.
-  # Public hostname -> tunnel -> http://web:80 (see docs/runbooks/cloudflare-tunnel.md).
+  # Public hostname -> tunnel -> http://web:80 (see docs/runbooks/cloudflare.md).
   cloudflared:
     image: cloudflare/cloudflared:2026.12.2
     profiles: ["tunnel"]
@@ -360,6 +363,14 @@ services:
         condition: service_healthy
     networks:
       - edge
+    healthcheck:
+      # The official image is distroless (no shell/curl). This probe proves the
+      # connector binary runs; live tunnel state is shown in Zero Trust.
+      test: ["CMD", "cloudflared", "version"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
 
 networks:
   # Public-facing path: cloudflared <-> web. Only web also joins private.

@@ -6,7 +6,7 @@ import pytest
 from rq.job import Job
 
 from app.credits import claim_job
-from app.db import get_pool
+from app.db import get_worker_pool
 from app.queueing import redis_connection, rq_job_id
 from app.reconciler import reconcile_once
 from app.worker import process_job
@@ -28,7 +28,7 @@ def test_queued_job_present_in_redis_is_not_duplicated(client, register_user, se
     user = register_user()
     job_id = create_job(client, user["headers"])["job_id"]
     # Old enough to pass the grace period, but still queued in Redis.
-    with get_pool().connection() as conn:
+    with get_worker_pool().connection() as conn:
         with conn.transaction():
             conn.execute(
                 "UPDATE jobs SET updated_at = now() - interval '1 hour' WHERE id = %s",
@@ -46,7 +46,7 @@ def test_queued_job_missing_from_redis_is_reenqueued(client, register_user, sett
     # Simulate Redis losing the task after the API committed the job.
     rq_job = Job.fetch(rq_job_id(job_id, 1), connection=redis_connection(settings))
     rq_job.delete()
-    with get_pool().connection() as conn:
+    with get_worker_pool().connection() as conn:
         with conn.transaction():
             conn.execute(
                 "UPDATE jobs SET updated_at = now() - interval '1 hour' WHERE id = %s",
@@ -67,7 +67,7 @@ def test_killed_workers_job_is_recovered(client, register_user, settings):
     job_id = create_job(client, user["headers"])["job_id"]
 
     # Simulate a worker that claimed the job and then died (no heartbeat).
-    with get_pool().connection() as conn:
+    with get_worker_pool().connection() as conn:
         claimed = claim_job(conn, job_id)
         assert claimed["attempt"] == 1
         with conn.transaction():
@@ -103,7 +103,7 @@ def test_killed_workers_job_is_recovered(client, register_user, settings):
 def test_running_job_with_fresh_heartbeat_is_left_alone(client, register_user, settings):
     user = register_user()
     job_id = create_job(client, user["headers"])["job_id"]
-    with get_pool().connection() as conn:
+    with get_worker_pool().connection() as conn:
         claim_job(conn, job_id)
     result = reconcile_once(settings)
     assert result == {"queued_reenqueued": 0, "stale_requeued": 0, "stale_failed": 0}
@@ -114,7 +114,7 @@ def test_running_job_with_fresh_heartbeat_is_left_alone(client, register_user, s
 def test_stale_job_with_no_attempts_left_fails_and_releases(client, register_user, settings, monkeypatch):
     user = register_user()
     job_id = create_job(client, user["headers"])["job_id"]
-    with get_pool().connection() as conn:
+    with get_worker_pool().connection() as conn:
         claim_job(conn, job_id)
         with conn.transaction():
             conn.execute(

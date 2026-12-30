@@ -17,6 +17,7 @@ import psycopg
 import redis
 from prometheus_client import CollectorRegistry, start_http_server
 from prometheus_client.core import GaugeMetricFamily
+from psycopg.conninfo import conninfo_to_dict, make_conninfo
 from rq import Queue, Worker
 
 logging.basicConfig(
@@ -26,7 +27,22 @@ logging.basicConfig(
 )
 logger = logging.getLogger("exporter")
 
-DATABASE_URL = os.environ["DATABASE_URL"]
+
+def _database_url() -> str:
+    """Connect as the read-only exporter role (EXPORTER_DATABASE_URL).
+
+    Falls back to DATABASE_URL for deployments that have not set the role yet,
+    and injects EXPORTER_DB_PASSWORD when the URL has no password.
+    """
+    url = os.environ.get("EXPORTER_DATABASE_URL") or os.environ["DATABASE_URL"]
+    params = conninfo_to_dict(url)
+    password = os.environ.get("EXPORTER_DB_PASSWORD", "")
+    if not params.get("password") and password:
+        params["password"] = password
+    return make_conninfo(**params)
+
+
+DATABASE_URL = _database_url()
 REDIS_URL = os.environ["REDIS_URL"]
 QUEUE_NAME = os.environ.get("QUEUE_NAME", "jobs")
 STALE_SECONDS = int(os.environ.get("STALE_RUNNING_SECONDS", "180"))

@@ -9,7 +9,7 @@ import pytest
 from rq.job import Job
 
 from app.credits import claim_job
-from app.db import get_pool
+from app.db import get_admin_pool, get_worker_pool
 from app.queueing import redis_connection, rq_job_id
 from app.worker import process_job
 from tests.conftest import create_job, job_row, ledger_rows, wallet_for
@@ -93,7 +93,7 @@ def test_parallel_requests_cannot_overspend(client, register_user):
     assert codes.count(402) == 2, codes
     wallet = wallet_for(user["user"]["id"])
     assert wallet == {"balance": 100, "reserved": 100, "available": 0}
-    with get_pool().connection() as conn:
+    with get_admin_pool().connection() as conn:
         with conn.transaction():
             count = conn.execute("SELECT count(*) AS n FROM jobs").fetchone()["n"]
             reserves = conn.execute(
@@ -169,16 +169,16 @@ def test_stale_attempt_cannot_capture_twice(client, register_user):
     user = register_user()
     job_id = create_job(client, user["headers"])["job_id"]
 
-    with get_pool().connection() as conn:
+    with get_worker_pool().connection() as conn:
         claimed = claim_job(conn, job_id)
     assert claimed["attempt"] == 1
 
     # A second worker cannot claim a running job.
-    with get_pool().connection() as conn:
+    with get_worker_pool().connection() as conn:
         assert claim_job(conn, job_id) is None
 
     # Simulate another worker taking over as attempt 2 after recovery.
-    with get_pool().connection() as conn:
+    with get_worker_pool().connection() as conn:
         with conn.transaction():
             conn.execute("UPDATE jobs SET status = 'queued' WHERE id = %s", (job_id,))
         claimed2 = claim_job(conn, job_id)
@@ -186,9 +186,9 @@ def test_stale_attempt_cannot_capture_twice(client, register_user):
 
     from app.credits import complete_job_success
 
-    with get_pool().connection() as conn:
+    with get_worker_pool().connection() as conn:
         assert complete_job_success(conn, job_id, 2) is True
-    with get_pool().connection() as conn:
+    with get_worker_pool().connection() as conn:
         # Late completion of attempt 1 is ignored, even though the job succeeded.
         assert complete_job_success(conn, job_id, 1) is False
     assert wallet_for(user["user"]["id"]) == {"balance": 90, "reserved": 0, "available": 90}
@@ -217,7 +217,7 @@ def test_insufficient_credits_is_rejected_without_side_effects(client, register_
         assert process_job(job_id)["status"] == "succeeded"
     assert wallet_for(user["user"]["id"]) == {"balance": 0, "reserved": 0, "available": 0}
 
-    with get_pool().connection() as conn:
+    with get_admin_pool().connection() as conn:
         with conn.transaction():
             jobs = conn.execute("SELECT count(*) AS n FROM jobs").fetchone()["n"]
             reserves = conn.execute(
@@ -234,7 +234,7 @@ def test_generate_requires_non_blank_idempotency_key(client, register_user):
         "/api/generate", headers={**user["headers"], "Idempotency-Key": "   "}, json={}
     )
     assert blank.status_code == 422
-    with get_pool().connection() as conn:
+    with get_admin_pool().connection() as conn:
         with conn.transaction():
             assert conn.execute("SELECT count(*) AS n FROM jobs").fetchone()["n"] == 0
     assert wallet_for(user["user"]["id"])["reserved"] == 0
@@ -245,7 +245,7 @@ def test_owner_or_admin_can_read_job_others_get_404(client, register_user):
     bob = register_user()
     admin = register_user(email="admin@example.com")
 
-    with get_pool().connection() as conn:
+    with get_admin_pool().connection() as conn:
         with conn.transaction():
             conn.execute("UPDATE users SET role = 'admin' WHERE id = %s", (admin["user"]["id"],))
 

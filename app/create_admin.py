@@ -7,7 +7,7 @@ import sys
 from uuid import uuid4
 
 from app.config import get_settings
-from app.db import get_pool
+from app.db import get_admin_pool
 from app.logging_config import configure_logging
 from app.security import hash_password
 
@@ -19,7 +19,7 @@ def main() -> int:
     configure_logging(settings.log_level)
     email = settings.admin_email.strip().lower()
     password_hash = hash_password(settings.admin_password)
-    with get_pool().connection() as conn:
+    with get_admin_pool().connection() as conn:
         with conn.transaction():
             row = conn.execute(
                 "SELECT id FROM users WHERE email = %s FOR UPDATE", (email,)

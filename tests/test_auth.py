@@ -7,7 +7,7 @@ from datetime import datetime, timedelta, timezone
 import jwt
 import pytest
 
-from app.db import get_pool
+from app.db import get_admin_pool
 from app.queueing import redis_connection
 
 pytestmark = pytest.mark.integration
@@ -106,7 +106,7 @@ def test_expired_token_is_rejected(client, register_user, settings):
 
 def test_deleted_user_token_is_rejected(client, register_user):
     user = register_user()
-    with get_pool().connection() as conn:
+    with get_admin_pool().connection() as conn:
         with conn.transaction():
             conn.execute("DELETE FROM users WHERE id = %s", (user["user"]["id"],))
     assert client.get("/api/me", headers=user["headers"]).status_code == 401
