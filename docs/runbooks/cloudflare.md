@@ -72,7 +72,16 @@ target the Cloudflare hostname.
 Goal: block obvious scanner/exploit probes against `/api/` before they reach
 Nginx.
 
-1. Zone `thedeploymentlab.app` → **Security → WAF → Custom rules → Create rule**.
+> **Status on this zone (2026-12-30): pending (F-06).** Security Analytics
+> shows `Custom rule requests 0`; the 5 sqlmap/scanner blocks (`403`, error
+> 1010) are attributed to Cloudflare's **Browser Integrity Check**, not to this
+> custom rule. The zone currently has the rate-limiting rule from §3 active
+> (250 blocks). Create this rule to close F-06 and verify `Custom rules` count
+> increases in Analytics → Events.
+
+1. Zone `thedeploymentlab.app` → **Security → WAF → Custom rules → Create rule**
+   (in the current dashboard you can also click **+ Create security rule** on
+   **Analytics → Events**).
 2. Name: `edxso-block-api-scanners`.
 3. Expression (edit in the expression editor):
 

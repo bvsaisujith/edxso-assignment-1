@@ -34,7 +34,7 @@ secrets or personal data are committed; `.env` is ignored.
 
 ```mermaid
 flowchart LR
-    B[Browser] -->|HTTPS| CF[Cloudflare<br/>WAF rules + edge rate-limit rule]
+    B[Browser] -->|HTTPS| CF[Cloudflare<br/>managed protections + edge rate-limit rule]
     CF -->|Tunnel| CFD[cloudflared]
     CFD --> W[web: nginx<br/>static UI + /api proxy]
     W --> A[api: FastAPI<br/>edxso_api role, RLS]
@@ -235,7 +235,7 @@ webhook payloads, dashboard/Alertmanager/chat screenshots, timeline):
 | Frontend | Relative `/api` only, strict CSP, no inline script, bundle guard in CI/smoke | `scripts/bundle_guard.py`, `tests/smoke.py`, `docs/evidence/scans/bundle-guard.txt` |
 | Auth | Argon2 hashes, HS256 JWT 15 min, issuer check, role read from DB each request, 404 for foreign jobs | `tests/test_auth.py`, `tests/test_credits_and_jobs.py` |
 | Database | `edxso_api` non-owner `NOBYPASSRLS`, FORCE RLS on all tables, `edxso_worker` cannot read `users`, `edxso_exporter` SELECT-only on `jobs` | `app/migrations/002_rls.sql`, `docs/evidence/security/` |
-| Edge | Cloudflare Tunnel (live at `https://edxso-1.thedeploymentlab.app`) + free managed rules + one custom WAF rule verified (403 on sqlmap) + one free edge rate-limiting rule on `/api/` verified (429 from Cloudflare with `Retry-After: 10`, error code 1015) | [docs/runbooks/cloudflare.md](docs/runbooks/cloudflare.md), `docs/evidence/cloudflare/`, [docs/security.md](docs/security.md) |
+| Edge | Cloudflare Tunnel (live at `https://edxso-1.thedeploymentlab.app`) + free managed protections (Browser Integrity Check blocked 5 scanner requests, 403 error 1010) + one free edge rate-limiting rule on `/api/` verified (429 with `Retry-After: 10`, error code 1015; 250 blocks in Security Analytics, 255 mitigated total); custom WAF rule pending dashboard action (F-06, `Custom rule requests 0`) | [docs/runbooks/cloudflare.md](docs/runbooks/cloudflare.md), `docs/evidence/cloudflare/`, [docs/security.md](docs/security.md) |
 | Scraping | Per-user Redis limits (429 + `Retry-After`), page size capped at 50, alerts | `tests/scraping/`, `docs/evidence/scraping/` |
 | Files | Not applicable: the app has no file upload/storage feature | Recorded under known limitations |
 | CI gates | pytest, gitleaks, pip-audit, Trivy, bundle guard | `.github/workflows/ci.yml`, `docs/evidence/scans/` |
@@ -245,20 +245,25 @@ Full details, attack-surface map, findings register and known limitations:
 
 ## Known limitations
 
-- **Cloudflare WAF-event screenshot is still pending manual capture.** The
-  tunnel (`edxso-1` → `https://edxso-1.thedeploymentlab.app`), custom WAF rule
-  and free edge rate-limiting rule (`edxso-api-rate-limit`, 80 requests/10 s
-  per IP on `/api/`) are live and verified by HTTP responses: sqlmap UA → 403
-  error 1010, and a 240-request burst → 124 × 401 + 116 × 429 from Cloudflare
-  with `Retry-After: 10` (evidence in `docs/evidence/cloudflare/`). The
-  rate-limit Security Events screenshot is saved as
-  `docs/evidence/cloudflare/rate-limit-block.png`; the WAF-event screenshot
-  (`waf-block.png`) could not be exported automatically because the local
-  Wrangler OAuth token lacks zone analytics/WAF API scope (`403`), but the
-  blocked request is captured in `waf-block-response.txt` and can be
-  screenshotted from Cloudflare **Analytics → Events → Security Events**
-  (clear the Rule ID filter, filter Service = custom rules / Action = Block).
-  The app-level per-user Redis limiter is implemented and tested separately.
+- **Custom WAF rule is still pending (finding F-06).** The tunnel (`edxso-1` →
+  `https://edxso-1.thedeploymentlab.app`), free managed protections and free
+  edge rate-limiting rule (`edxso-api-rate-limit`, 80 requests/10 s per IP on
+  `/api/`) are live and verified by HTTP responses and Cloudflare Security
+  Analytics: a 240-request burst → 124 × 401 + 116 × 429 (`Retry-After: 10`,
+  error 1015); Today 17:45 IST shows 1.29k requests with 255 mitigated (250 by
+  Rate limiting rules + 5 by Browser integrity check), action `Block 255`, top
+  mitigated path `/api/jobs`; sqlmap UA → 403 error 1010. The rate-limit
+  Security Events screenshot (`rate-limit-block.png`) and Security Analytics
+  screenshots (`security-analytics-overview.png`,
+  `security-analytics-products.png`, `security-analytics-clients.png`) are
+  saved with client IPs redacted. Security Analytics shows
+  `Custom rule requests 0` and `Managed rule requests 0`, so the scanner blocks
+  come from Browser Integrity Check, not a custom rule; add the one free custom
+  WAF rule under **Security → WAF → Custom rules** (or **+ Create security
+  rule** on Analytics → Events) and verify the `Custom rules` count increases.
+  The Wrangler OAuth token lacks WAF API scope (`403`), so dashboard changes
+  are manual. The app-level per-user Redis limiter is implemented and tested
+  separately.
 - **No file storage feature.** The brief's "Files" control row is skipped.
 - **Secrets live in a local `.env`**, not a secret manager. `.env` is ignored;
   `.env.example` has placeholders only.

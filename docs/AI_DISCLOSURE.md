@@ -74,3 +74,7 @@ submission checklist requires.
   the raw Trivy JSON report; `.gitleaks.toml` now has one narrow, path-scoped
   allowlist entry for that exact public value, and the default rules remain
   active (verified with a self-test finding).
+- An earlier draft credited the sqlmap 403 (error 1010) to a custom WAF rule;
+  Cloudflare Security Analytics showed `Custom rule requests 0` and `Browser
+  integrity check 5`, so the docs were corrected, the browser-check attribution
+  recorded, and the missing custom rule added as open finding F-06.
