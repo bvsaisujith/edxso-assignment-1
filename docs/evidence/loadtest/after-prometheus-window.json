@@ -1,0 +1,35 @@
+{
+  "utc_started": "2026-12-29T15:35:56Z",
+  "utc_finished": "2026-12-29T15:39:28Z",
+  "wall_seconds": 212,
+  "workers": "25",
+  "users": "50",
+  "edxso_queued_jobs": {
+    "peak": 25.0,
+    "peak_at": "2026-12-29T15:37:01Z",
+    "first": 0.0,
+    "last": 0.0,
+    "samples": 43
+  },
+  "edxso_queue_length_rq": {
+    "peak": 25.0,
+    "peak_at": "2026-12-29T15:37:01Z",
+    "first": 0.0,
+    "last": 0.0,
+    "samples": 43
+  },
+  "edxso_running_jobs": {
+    "peak": 25.0,
+    "peak_at": "2026-12-29T15:37:01Z",
+    "first": 0.0,
+    "last": 3.0,
+    "samples": 43
+  },
+  "edxso_live_workers": {
+    "peak": 25.0,
+    "peak_at": "2026-12-29T15:35:56Z",
+    "first": 25.0,
+    "last": 25.0,
+    "samples": 43
+  }
+}

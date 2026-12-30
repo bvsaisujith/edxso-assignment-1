@@ -1,0 +1,23 @@
+{
+    "status":  "success",
+    "data":  {
+                 "alerts":  [
+                                {
+                                    "labels":  {
+                                                   "alertname":  "ScrapingRateLimited",
+                                                   "category":  "security",
+                                                   "component":  "api",
+                                                   "service":  "ai-studio",
+                                                   "severity":  "warning"
+                                               },
+                                    "annotations":  {
+                                                        "description":  "More than 10 requests were rejected with 429 in the last 5 minutes. Review the user/bucket in API logs. Runbook: docs/runbooks/incident-response.md#scraping-rate-limited",
+                                                        "summary":  "Sustained rate-limit hits (possible scraping)"
+                                                    },
+                                    "state":  "firing",
+                                    "activeAt":  "2026-12-30T11:25:54.611427531Z",
+                                    "value":  "1.5608505264822679e+01"
+                                }
+                            ]
+             }
+}

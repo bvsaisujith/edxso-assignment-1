@@ -1,0 +1,10 @@
+# Gitleaks configuration for the EDXSO assignment.
+# Extends the default ruleset; nothing is disabled globally.
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Public GPG key fingerprint of the python base image, embedded in Trivy image metadata (docs/evidence/scans/trivy-app.json). Not a credential."
+paths = ['''docs/evidence/scans/trivy-app\.json$''']
+regexTarget = "match"
+regexes = ['''GPG_KEY=7169605F62C751356D054A26A821E680E5FA6305''']

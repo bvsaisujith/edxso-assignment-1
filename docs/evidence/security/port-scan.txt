@@ -1,0 +1,56 @@
+timestamp_utc: 2026-12-30T11:31:26Z
+host: ARCHONECORE
+
+== docker compose services and published ports ==
+alert-sink | Up 9 minutes (healthy) | 127.0.0.1:9000->9000/tcp
+alertmanager | Up 23 minutes (healthy) | 127.0.0.1:9093->9093/tcp
+api | Up 9 minutes (healthy) | 8000/tcp
+cloudflared | Up 23 minutes (healthy) | 
+exporter | Up 9 minutes (healthy) | 127.0.0.1:9100->9100/tcp
+grafana | Up 23 minutes (healthy) | 127.0.0.1:3000->3000/tcp
+postgres | Up 23 minutes (healthy) | 5432/tcp
+prometheus | Up 23 minutes (healthy) | 127.0.0.1:9090->9090/tcp
+pushgateway | Up 23 minutes (healthy) | 127.0.0.1:9091->9091/tcp
+reconciler | Up 8 minutes (healthy) | 8000/tcp
+redis | Up 23 minutes (healthy) | 6379/tcp
+synthetic | Up 8 minutes (healthy) | 
+web | Up 8 minutes (healthy) | 127.0.0.1:18080->80/tcp
+worker | Up 8 minutes (healthy) | 8000/tcp
+worker | Up 8 minutes (healthy) | 8000/tcp
+
+== network membership and published ports (docker compose config) ==
+alertmanager: networks=edge,private published=127.0.0.1:9093->9093/tcp
+alert-sink: networks=edge,private published=127.0.0.1:9000->9000/tcp
+api: networks=private published=none
+exporter: networks=edge,private published=127.0.0.1:9100->9100/tcp
+grafana: networks=edge,private published=127.0.0.1:3000->3000/tcp
+postgres: networks=private published=none
+prometheus: networks=edge,private published=127.0.0.1:9090->9090/tcp
+pushgateway: networks=edge,private published=127.0.0.1:9091->9091/tcp
+reconciler: networks=private published=none
+redis: networks=private published=none
+synthetic: networks=edge,private published=none
+web: networks=edge,private published=127.0.0.1:18080->80/tcp
+worker: networks=private published=none
+network edge: internal=false
+network private: internal=true
+
+== TCP listeners on the host for stack and data-store ports ==
+port 3000: LISTENING on 127.0.0.1 (process: com.docker.backend)
+port 5432: not listening on host
+port 6379: not listening on host
+port 8000: not listening on host
+port 9000: LISTENING on 127.0.0.1 (process: com.docker.backend)
+port 9090: LISTENING on 127.0.0.1 (process: com.docker.backend)
+port 9091: LISTENING on 127.0.0.1 (process: com.docker.backend)
+port 9093: LISTENING on 127.0.0.1 (process: com.docker.backend)
+port 9100: LISTENING on 127.0.0.1 (process: com.docker.backend)
+port 18080: LISTENING on 127.0.0.1 (process: com.docker.backend)
+
+== TCP connect checks from the host loopback ==
+127.0.0.1:5432 connect: refused/timeout (expected)
+127.0.0.1:6379 connect: refused/timeout (expected)
+127.0.0.1:8000 connect: refused/timeout (expected)
+
+== /metrics through the public web port ==
+GET http://127.0.0.1:18080/metrics -> HTTP 404 (nginx returns 404; metrics stay on the private network)
