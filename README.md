@@ -245,17 +245,20 @@ Full details, attack-surface map, findings register and known limitations:
 
 ## Known limitations
 
-- **Cloudflare dashboard screenshots are still pending user action.** The
+- **Cloudflare WAF-event screenshot is still pending manual capture.** The
   tunnel (`edxso-1` → `https://edxso-1.thedeploymentlab.app`), custom WAF rule
   and free edge rate-limiting rule (`edxso-api-rate-limit`, 80 requests/10 s
   per IP on `/api/`) are live and verified by HTTP responses: sqlmap UA → 403
   error 1010, and a 240-request burst → 124 × 401 + 116 × 429 from Cloudflare
   with `Retry-After: 10` (evidence in `docs/evidence/cloudflare/`). The
-  Cloudflare Security Events screenshots could not be exported automatically
-  because the local Wrangler OAuth token lacks zone analytics/WAF API scope
-  (`403`); they are to be saved manually as described in
-  [docs/runbooks/cloudflare.md](docs/runbooks/cloudflare.md). The app-level
-  per-user Redis limiter is implemented and tested separately.
+  rate-limit Security Events screenshot is saved as
+  `docs/evidence/cloudflare/rate-limit-block.png`; the WAF-event screenshot
+  (`waf-block.png`) could not be exported automatically because the local
+  Wrangler OAuth token lacks zone analytics/WAF API scope (`403`), but the
+  blocked request is captured in `waf-block-response.txt` and can be
+  screenshotted from Cloudflare **Analytics → Events → Security Events**
+  (clear the Rule ID filter, filter Service = custom rules / Action = Block).
+  The app-level per-user Redis limiter is implemented and tested separately.
 - **No file storage feature.** The brief's "Files" control row is skipped.
 - **Secrets live in a local `.env`**, not a secret manager. `.env` is ignored;
   `.env.example` has placeholders only.

@@ -238,12 +238,19 @@ evidence in [`alert-demo/`](evidence/alert-demo/). Alert triage steps are in
   access" block page (error code **1015**). The edge rule is coarse per-IP
   protection (including `/api/auth/*`); the app-level per-user Redis limiter
   remains the primary scraping control and is tested separately.
-- **Dashboard Security Events screenshot**: the OAuth token stored by Wrangler
-  does not have zone analytics/WAF API scope (`403 Forbidden` on the zones API),
-  so the Cloudflare Security Events screenshots (`waf-block.png`,
-  `rate-limit-block.png`) remain a dashboard action to save under
-  `docs/evidence/cloudflare/`; the rule effects themselves are evidenced by the
-  captured HTTP responses above.
+- **Dashboard Security Events evidence**: the rate-limit blocks are captured in
+  [`cloudflare/rate-limit-block.png`](evidence/cloudflare/rate-limit-block.png)
+  (saved 2026-12-30): Cloudflare **Analytics → Events → Security Events**
+  filtered to Rule ID `aabf58ed1f4e4fd1af70bf250f209c81` shows five `Block`
+  events with Service **Rate limiting rules** at 17:32 IST (12:02 UTC),
+  matching the 160-request probe above. The source IP column is redacted in the
+  committed copy. The WAF rule's blocked request is evidenced by the captured
+  HTTP 403 error 1010 (`waf-block-response.txt`); a fresh sqlmap probe was also
+  sent at `2026-12-30T12:15:55Z` (403) so the event appears in the same
+  Analytics → Events view (clear the Rule ID filter, filter Service = custom
+  rules / Action = Block). The WAF Security Events screenshot
+  (`waf-block.png`) has not been saved yet because the Wrangler OAuth token
+  lacks zone analytics/WAF API scope (`403 Forbidden` on the zones API).
 
 ### 2.6 Database security extras and known limitations
 
@@ -287,7 +294,7 @@ owner and retest.
 | **F-02** | **High** | API scraping / abuse | `scraping/before.json` → `scraping/after.json`, `scraping/prometheus-alerts.json`, `scraping/alertmanager-alerts.json`, alert screenshots | No per-user rate limit in the baseline: a logged-in script could issue unlimited `/api/generate` (25/25 accepted) and bulk-read `/api/jobs` (180/180 HTTP 200) with no 429 and no scraping alert. Combined with 50-row page size, an attacker could poll continuously and enumerate own data. | Added Redis anchored fixed-window limiter per user (generate 20/min, reads 150/min, me 120/min), 429 + `Retry-After`, `rate_limit_hits_total{reason}` metric, and verified `ScrapingRateLimited` alert fires and notifies chat. Commit `d43c1d5862fd`. | Platform/AppSec (candidate) | **Fixed** — after probe: 5×429 on generate (Retry-After 58), 32×429 on reads (Retry-After 51), `defended=true`; `ScrapingRateLimited` fired 2026-12-30T11:25:54Z (value ~15.61) and routed to `chat`; `tests/test_security.py` rate-limit tests pass. |
 | **F-03** | **Medium** | Web container image / release pipeline | `scans/trivy-gate.txt` (blocked run then PASS), `scans/trivy-web.json`, `scans/trivy-app.json` | Trivy gate **BLOCKED** the first hardened web image (`nginx:1.27-alpine`) on 3 fixable critical vulnerabilities: CVE-2026-111497 (`brotli-libs 1.1.0-r2`, fixed `1.1.1-r0`), CVE-2026-31789 (`libcrypto3` and `libssl3 3.3.3-r0`, fixed `3.3.7-r0`). Shipping it would have released a known-critical image. | Upgraded `web/Dockerfile` to `nginx:1.31-alpine`; rebuilt/redeployed as tag `4274ff2b7cb4`; re-scanned app+web images. Commit `4274ff2b7`. | Platform/AppSec (candidate) | **Fixed** — `scripts/trivy_gate.py` PASS: 0 fixable critical across `edxso-app:4274ff2b7cb4` and `edxso-web:4274ff2b7cb4` (274 warnings, all high/medium/low or unfixable per policy, listed in `trivy-gate.txt`). |
 | **F-04** | **High** (operational) | Public deployment / release process | `security/deployment-drift.txt`, `scraping/before.json`, container image inspection | A bare `docker compose --profile tunnel up -d cloudflared` without `IMAGE_TAG` recreated api/web from the stale local `:dev` image after the first hardened deploy, so the public hostname served pre-hardening code (no rate limit, API as superuser owner) until detected during evidence capture. | Standardized on `ENABLE_TUNNEL=true bash infra/deploy.sh` (exports `IMAGE_TAG` and includes tunnel profile); updated `docs/runbooks/cloudflare.md` with an explicit warning and `--no-deps` + `IMAGE_TAG=$(cat infra/.deploy/current_tag)` for tunnel-only restarts; added image-tag verification to deploy checks. | Platform/AppSec (candidate) | **Fixed** — final deploy tag `4274ff2b7cb4`: verified `edxso-api-1`, `edxso-web-1`, `edxso-worker-1`, `edxso-reconciler-1`, `edxso-exporter-1`, `edxso-synthetic-1` all use `:<tag>`; after scrape `defended=true`; after DB probe `edxso_api`/`rls_enforced=true`; public `/healthz` 200. |
-| **F-05** | **Medium** | Cloudflare edge | Before: `cloudflare/rate-limit-burst-before.txt` (240/240 HTTP 401, no 429); after: `cloudflare/rate-limit-burst.txt` (retest), `cloudflare/rate-limit-429-response.txt`; `cloudflare/waf-block-response.txt` (WAF 403 works) | The free Cloudflare rate-limit rule on `/api/` was not configured, so an unauthenticated or multi-account attacker could send high request volume against login/register/API (login/register have no per-user app limiter). | Added the single free rate-limiting rule `edxso-api-rate-limit` in the Cloudflare dashboard: match `starts_with(http.request.uri.path, "/api/")`, 80 requests / 10 s per IP, block 10 s. | User/Cloudflare admin + candidate | **Fixed** — retest burst (240 requests / 40 workers, 2026-12-30T11:59:21Z–11:59:30Z): 124 × 401 + **116 × 429**; probe (160 requests / 40 workers, 12:01:56Z–12:02:02Z): 84 × 401 + **76 × 429**; first 429 from `server: cloudflare`, `Retry-After: 10`, error code 1015. WAF sqlmap block (403 error 1010) verified. Dashboard Security Events PNGs still to be saved manually by the candidate (Wrangler token lacks zone analytics/WAF API scope). |
+| **F-05** | **Medium** | Cloudflare edge | Before: `cloudflare/rate-limit-burst-before.txt` (240/240 HTTP 401, no 429); after: `cloudflare/rate-limit-burst.txt` (retest), `cloudflare/rate-limit-429-response.txt`; `cloudflare/waf-block-response.txt` (WAF 403 works) | The free Cloudflare rate-limit rule on `/api/` was not configured, so an unauthenticated or multi-account attacker could send high request volume against login/register/API (login/register have no per-user app limiter). | Added the single free rate-limiting rule `edxso-api-rate-limit` in the Cloudflare dashboard: match `starts_with(http.request.uri.path, "/api/")`, 80 requests / 10 s per IP, block 10 s. | User/Cloudflare admin + candidate | **Fixed** — retest burst (240 requests / 40 workers, 2026-12-30T11:59:21Z–11:59:30Z): 124 × 401 + **116 × 429**; probe (160 requests / 40 workers, 12:01:56Z–12:02:02Z): 84 × 401 + **76 × 429**; first 429 from `server: cloudflare`, `Retry-After: 10`, error code 1015. WAF sqlmap block (403 error 1010) verified. Dashboard Security Events screenshot of the rate-limit blocks saved as `cloudflare/rate-limit-block.png` (Rule ID `aabf58ed1f4e4fd1af70bf250f209c81`, Action Block, Service Rate limiting rules, 17:32 IST; source IP column redacted); WAF-event screenshot still optional/pending manual capture. |
 
 Notes on F-01/F-02/F-04: the before probe for F-01 was captured while the
 hardened migration was already applied to the database but the baseline image
@@ -331,8 +338,9 @@ directly.
 - [x] `ScrapingRateLimited` alert fired and notified chat.
 - [x] Gitleaks (full history, with narrow base-image `GPG_KEY` allowlist), pip-audit gate, bundle guard, Trivy scans + gate saved.
 - [x] WAF block response captured (403 Cloudflare error 1010).
-- [ ] Cloudflare dashboard Security Events screenshots saved (OAuth token lacks
-      zone analytics/WAF API scope; user dashboard action).
+- [x] Cloudflare Security Events screenshot saved for the rate-limit blocks
+      (`docs/evidence/cloudflare/rate-limit-block.png`, source IP redacted);
+      WAF-event screenshot still pending manual capture (HTTP 403 response saved).
 - [x] Cloudflare free edge rate-limit rule verified active (F-05 fixed):
       burst returned 116 × 429 of 240, 429 headers/body saved.
 - [x] Files row explicitly skipped (no file storage feature).

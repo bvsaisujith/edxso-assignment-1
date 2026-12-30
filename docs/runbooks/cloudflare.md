@@ -95,8 +95,13 @@ Nginx.
    # expected: 403
    ```
 
-6. Evidence: Zone → **Security → Events** → filter `Action = Block` and rule
-   `edxso-block-api-scanners`, then screenshot the blocked request. Save it as
+6. Evidence: in the current dashboard the rule is created under **Security →
+   WAF → Custom rules** (or the **+ Create security rule** button on the
+   Analytics → Events page). To find its events, open **Analytics → Events →
+   Security Events** (the view used for `rate-limit-block.png`), clear the
+   `Rule ID` filter, click **Filter** and choose Service = custom rules
+   (or Action taken = Block), and look for the 403 at ~12:15 UTC /
+   17:45 IST. Screenshot the blocked request to
    `docs/evidence/cloudflare/waf-block.png`.
 
 ## 3. One rate-limiting rule (free plan)
