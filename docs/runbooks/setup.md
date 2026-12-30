@@ -148,10 +148,10 @@ python tests/smoke.py
    Never run a bare `docker compose up` without `IMAGE_TAG`; it defaults to the
    stale `:dev` tag (see `docs/evidence/security/deployment-drift.txt`).
 
-5. Add the one free rate-limiting rule on `/api/` (verified active: 250 blocks
-   in Security Analytics; see `docs/security.md` F-05) and the free custom WAF
-   rule for scanners/payloads (still pending, F-06 — Browser Integrity Check
-   currently blocks sqlmap with 403 error 1010). Steps are in
+5. Add the one free rate-limiting rule on `/api/` (verified active; see
+   `docs/security.md` F-05) and the free custom WAF rule for scanners/traversal
+   (verified active: sqlmap/Nikto UAs and a normal-UA `../` traversal query
+   return Cloudflare 403; F-06 fixed). Steps are in
    `docs/runbooks/cloudflare.md`.
 
 Never expose ports 3000/9090/9093/9100/9000/9091 publicly, and never run the load test

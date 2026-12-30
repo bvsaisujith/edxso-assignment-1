@@ -72,12 +72,17 @@ target the Cloudflare hostname.
 Goal: block obvious scanner/exploit probes against `/api/` before they reach
 Nginx.
 
-> **Status on this zone (2026-12-30): pending (F-06).** Security Analytics
-> shows `Custom rule requests 0`; the 5 sqlmap/scanner blocks (`403`, error
-> 1010) are attributed to Cloudflare's **Browser Integrity Check**, not to this
-> custom rule. The zone currently has the rate-limiting rule from §3 active
-> (250 blocks). Create this rule to close F-06 and verify `Custom rules` count
-> increases in Analytics → Events.
+> **Status on this zone (2026-12-30): active (F-06 fixed).** The rule
+> `edxso-block-api-scanners` was added in the dashboard and retested at
+> 12:49:41Z: normal UA `/api/jobs` and `?q=hello` → app `401`; sqlmap UA →
+> Cloudflare `403`; normal UA `/api/jobs?file=../../etc/passwd` → Cloudflare
+> `403`; Nikto UA → `403`; `/healthz` → `200`; encoded
+> `/api/jobs?q=..%2Fetc%2Fpasswd` → app `401` (literal `../` check caveat)
+> (`docs/evidence/cloudflare/custom-waf-rule-response.txt`). Earlier Security
+> Analytics screenshots (`Custom rules 0`, `Browser integrity check 5`,
+> `Rate limiting rules 250`) predate the rule; after adding it the
+> `Custom rules` count should increment in Analytics → Events (post-rule
+> screenshot pending manual capture: `docs/evidence/cloudflare/waf-block.png`).
 
 1. Zone `thedeploymentlab.app` → **Security → WAF → Custom rules → Create rule**
    (in the current dashboard you can also click **+ Create security rule** on

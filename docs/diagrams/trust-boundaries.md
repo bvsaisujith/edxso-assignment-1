@@ -11,7 +11,7 @@ flowchart TB
     end
 
     subgraph Z1["Zone 1 — Cloudflare edge (managed, free plan)"]
-        CFW["Managed protections (Browser Integrity Check)<br/>edge rate-limit rule on /api/<br/>custom WAF rule pending (F-06)<br/>TLS termination, DDoS"]
+        CFW["Managed protections (Browser Integrity Check)<br/>custom scanner-block WAF rule<br/>edge rate-limit rule on /api/<br/>TLS termination, DDoS"]
     end
 
     subgraph Z2["Zone 2 — Docker edge network (reachable only from cloudflared / loopback)"]
@@ -46,7 +46,7 @@ flowchart TB
 
 | Boundary | Who crosses it | Controls | Evidence |
 | --- | --- | --- | --- |
-| **TB1** Internet → Cloudflare | Anyone on the internet | TLS; free managed protections (Browser Integrity Check blocked 5 scanner requests, 403 error 1010; managed/custom rule hits 0); one free edge rate-limiting rule on `/api/` (80 req/10 s per IP, block 10 s; 250 blocks, 429 with `Retry-After: 10`, error code 1015); custom WAF rule pending (F-06); Cloudflare hides origin IP (no inbound port on host) | `docs/evidence/cloudflare/security-analytics-*.png`, `docs/evidence/cloudflare/waf-block-response.txt`, `docs/evidence/cloudflare/rate-limit-burst.txt`, `docs/evidence/cloudflare/rate-limit-429-response.txt`, `docs/evidence/cloudflare/rate-limit-block.png`, `docs/security.md` F-05/F-06 |
+| **TB1** Internet → Cloudflare | Anyone on the internet | TLS; free managed protections (Browser Integrity Check blocked 5 scanner requests, 403 error 1010); one free edge rate-limiting rule on `/api/` (80 req/10 s per IP, block 10 s; 250 blocks, 429 with `Retry-After: 10`, error code 1015); one custom WAF rule `edxso-block-api-scanners` verified (sqlmap/Nikto UAs and normal-UA `../` traversal → 403; F-06 fixed); Cloudflare hides origin IP (no inbound port on host) | `docs/evidence/cloudflare/security-analytics-*.png`, `docs/evidence/cloudflare/custom-waf-rule-response.txt`, `docs/evidence/cloudflare/waf-block-response.txt`, `docs/evidence/cloudflare/rate-limit-burst.txt`, `docs/evidence/cloudflare/rate-limit-429-response.txt`, `docs/evidence/cloudflare/rate-limit-block.png`, `docs/security.md` F-05/F-06 |
 | **TB2** Cloudflare → `cloudflared` → nginx | Only the tunnel | Outbound-only `cloudflared`; no public port; nginx publishes only `127.0.0.1:18080`; nginx strips `/metrics` (404); static-only UI with strict CSP and no inline script | `docker compose ps` ports; `curl` port checks in `docs/security.md` |
 | **TB3** nginx → FastAPI | `/api/` and health only | `/api/` proxied to `http://api:8000`; API itself requires JWT on every `/api/*` route except register/login; security headers; `Cache-Control: no-store` on `/api/`; request-id propagation | `tests/test_auth.py`, `tests/test_security.py` |
 | **TB4** API/worker → Postgres | App roles | `edxso_api` is non-owner, `NOBYPASSRLS`, RLS forced on all four tables; `edxso_worker` has no users-table privileges; `edxso_exporter` is SELECT-only on `jobs`; owner role `edxso` only used by migrations/admin bootstrap | `docs/evidence/security/*-db-access.json`; `tests/test_security.py` |
@@ -61,9 +61,9 @@ flowchart TB
   loses access immediately even with an unexpired token.
 - **Login and register are not per-user rate limited in-app** (there is no user
   id yet). They are covered by the edge rate-limit rule on `/api/` (coarse
-  per-IP 80 req/10 s) and brute force is detected by the `RepeatedAuthFailures`
-  alert (more than 20 failures in 5 minutes); the custom WAF rule for scanner
-  payloads is pending (F-06). This is recorded as a known limitation.
+  per-IP 80 req/10 s), the custom WAF rule for scanner UAs/payloads (F-06
+  fixed), and brute force is detected by the `RepeatedAuthFailures` alert (more
+  than 20 failures in 5 minutes). This is recorded as a known limitation.
 - **API role can update its own wallet row** through the tables it needs for
   reserve/capture. This is bounded by RLS to the caller's own wallet and by
   parameterised SQL in the application; no SQL injection sink is known.

@@ -77,4 +77,7 @@ submission checklist requires.
 - An earlier draft credited the sqlmap 403 (error 1010) to a custom WAF rule;
   Cloudflare Security Analytics showed `Custom rule requests 0` and `Browser
   integrity check 5`, so the docs were corrected, the browser-check attribution
-  recorded, and the missing custom rule added as open finding F-06.
+  recorded, and the missing custom rule added as open finding F-06. I then
+  added the custom WAF rule in the Cloudflare dashboard; the AI retested it
+  (normal-UA `../` traversal query and scanner UAs → Cloudflare 403, plain API
+  → 401, `/healthz` → 200) and closed F-06 with the response evidence.

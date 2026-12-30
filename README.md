@@ -235,7 +235,7 @@ webhook payloads, dashboard/Alertmanager/chat screenshots, timeline):
 | Frontend | Relative `/api` only, strict CSP, no inline script, bundle guard in CI/smoke | `scripts/bundle_guard.py`, `tests/smoke.py`, `docs/evidence/scans/bundle-guard.txt` |
 | Auth | Argon2 hashes, HS256 JWT 15 min, issuer check, role read from DB each request, 404 for foreign jobs | `tests/test_auth.py`, `tests/test_credits_and_jobs.py` |
 | Database | `edxso_api` non-owner `NOBYPASSRLS`, FORCE RLS on all tables, `edxso_worker` cannot read `users`, `edxso_exporter` SELECT-only on `jobs` | `app/migrations/002_rls.sql`, `docs/evidence/security/` |
-| Edge | Cloudflare Tunnel (live at `https://edxso-1.thedeploymentlab.app`) + free managed protections (Browser Integrity Check blocked 5 scanner requests, 403 error 1010) + one free edge rate-limiting rule on `/api/` verified (429 with `Retry-After: 10`, error code 1015; 250 blocks in Security Analytics, 255 mitigated total); custom WAF rule pending dashboard action (F-06, `Custom rule requests 0`) | [docs/runbooks/cloudflare.md](docs/runbooks/cloudflare.md), `docs/evidence/cloudflare/`, [docs/security.md](docs/security.md) |
+| Edge | Cloudflare Tunnel (live at `https://edxso-1.thedeploymentlab.app`) + free managed protections (Browser Integrity Check blocked 5 scanner requests, 403 error 1010) + one free edge rate-limiting rule on `/api/` verified (429 with `Retry-After: 10`, error code 1015; 250 blocks in Security Analytics, 255 mitigated total) + custom WAF rule `edxso-block-api-scanners` verified (403 on sqlmap/Nikto UAs and normal-UA `../` traversal query) | [docs/runbooks/cloudflare.md](docs/runbooks/cloudflare.md), `docs/evidence/cloudflare/`, [docs/security.md](docs/security.md) |
 | Scraping | Per-user Redis limits (429 + `Retry-After`), page size capped at 50, alerts | `tests/scraping/`, `docs/evidence/scraping/` |
 | Files | Not applicable: the app has no file upload/storage feature | Recorded under known limitations |
 | CI gates | pytest, gitleaks, pip-audit, Trivy, bundle guard | `.github/workflows/ci.yml`, `docs/evidence/scans/` |
@@ -245,25 +245,27 @@ Full details, attack-surface map, findings register and known limitations:
 
 ## Known limitations
 
-- **Custom WAF rule is still pending (finding F-06).** The tunnel (`edxso-1` →
-  `https://edxso-1.thedeploymentlab.app`), free managed protections and free
-  edge rate-limiting rule (`edxso-api-rate-limit`, 80 requests/10 s per IP on
+- **Cloudflare custom-rule dashboard screenshot is optional/pending.** The
+  tunnel (`edxso-1` → `https://edxso-1.thedeploymentlab.app`), free managed
+  protections, custom WAF rule (`edxso-block-api-scanners`) and free edge
+  rate-limiting rule (`edxso-api-rate-limit`, 80 requests/10 s per IP on
   `/api/`) are live and verified by HTTP responses and Cloudflare Security
-  Analytics: a 240-request burst → 124 × 401 + 116 × 429 (`Retry-After: 10`,
-  error 1015); Today 17:45 IST shows 1.29k requests with 255 mitigated (250 by
-  Rate limiting rules + 5 by Browser integrity check), action `Block 255`, top
-  mitigated path `/api/jobs`; sqlmap UA → 403 error 1010. The rate-limit
-  Security Events screenshot (`rate-limit-block.png`) and Security Analytics
-  screenshots (`security-analytics-overview.png`,
-  `security-analytics-products.png`, `security-analytics-clients.png`) are
-  saved with client IPs redacted. Security Analytics shows
-  `Custom rule requests 0` and `Managed rule requests 0`, so the scanner blocks
-  come from Browser Integrity Check, not a custom rule; add the one free custom
-  WAF rule under **Security → WAF → Custom rules** (or **+ Create security
-  rule** on Analytics → Events) and verify the `Custom rules` count increases.
-  The Wrangler OAuth token lacks WAF API scope (`403`), so dashboard changes
-  are manual. The app-level per-user Redis limiter is implemented and tested
-  separately.
+  Analytics: 240-request burst → 124 × 401 + 116 × 429 (`Retry-After: 10`,
+  error 1015); Security Analytics showed 1.29k requests with 255 mitigated
+  (250 by Rate limiting rules + 5 by Browser integrity check), action
+  `Block 255`, top path `/api/jobs` before the custom rule was added. After
+  adding the custom rule (2026-12-30T12:49:41Z retest,
+  `custom-waf-rule-response.txt`): normal UA `/api/jobs` and `?q=hello` → 401,
+  sqlmap UA → 403, normal UA `/api/jobs?file=../../etc/passwd` → 403, Nikto
+  UA → 403, `/healthz` → 200. The rate-limit screenshot (`rate-limit-block.png`)
+  and Security Analytics screenshots (`security-analytics-*.png`) are saved
+  with client IPs redacted; a post-rule dashboard event screenshot
+  (`waf-block.png`) can still be added manually because the Wrangler OAuth
+  token lacks WAF API scope (`403`). Caveats: literal `../` and `union select`
+  checks do not match URL-encoded slashes/spaces (`?q=..%2Fetc%2Fpasswd` → 401);
+  scanner UAs and literal traversal are blocked at the edge and app
+  validation/parameterised SQL covers encoded payloads. The app-level per-user
+  Redis limiter is implemented and tested separately.
 - **No file storage feature.** The brief's "Files" control row is skipped.
 - **Secrets live in a local `.env`**, not a secret manager. `.env` is ignored;
   `.env.example` has placeholders only.

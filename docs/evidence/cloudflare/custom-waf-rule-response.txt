@@ -1,0 +1,60 @@
+captured_at: 2026-12-30T12:49:41Z
+host: https://edxso-1.thedeploymentlab.app
+note: with a normal browser User-Agent, plain API requests reach the app (401), while a query containing the literal traversal sequence returns a Cloudflare 403 (matching the custom WAF rule edxso-block-api-scanners; Browser Integrity Check targets headers/user agents). HTML block pages are summarized; no IPs are stored here.
+
+=== normal UA GET /api/jobs (baseline, should reach app) ===
+HTTP 401
+date: Wed, 30 Dec 2026 12:49:42 GMT
+server: cloudflare
+cf-ray: a7212a816c05c5bc-SIN
+content-type: application/json
+body: {"detail":"Not authenticated"}
+
+=== normal UA GET /api/jobs?q=hello (baseline, should reach app) ===
+HTTP 401
+date: Wed, 30 Dec 2026 12:49:43 GMT
+server: cloudflare
+cf-ray: a7212a839933c5bc-SIN
+content-type: application/json
+body: {"detail":"Not authenticated"}
+
+=== normal UA GET /api/jobs?file=../../etc/passwd (custom-rule query match) ===
+HTTP 403
+date: Wed, 30 Dec 2026 12:49:43 GMT
+server: cloudflare
+cf-ray: a7212a851cd8c5bc-SIN
+content-type: text/html; charset=UTF-8
+body: Cloudflare HTML block page (4580 bytes); title: Attention Required! | Cloudflare
+
+=== normal UA GET /api/jobs?q=..%2Fetc%2Fpasswd (encoded slash, rule caveat) ===
+HTTP 401
+date: Wed, 30 Dec 2026 12:49:43 GMT
+server: cloudflare
+cf-ray: a7212a860f0ac5bc-SIN
+content-type: application/json
+body: {"detail":"Not authenticated"}
+
+=== sqlmap UA GET /api/jobs ===
+HTTP 403
+date: Wed, 30 Dec 2026 12:49:43 GMT
+server: cloudflare
+cf-ray: a7212a88ad33c5bc-SIN
+content-type: text/html; charset=UTF-8
+body: Cloudflare HTML block page (4580 bytes); title: Attention Required! | Cloudflare
+
+=== nikto UA GET /api/jobs ===
+HTTP 403
+date: Wed, 30 Dec 2026 12:49:43 GMT
+server: cloudflare
+cf-ray: a7212a89afa4c5bc-SIN
+content-type: text/html; charset=UTF-8
+body: Cloudflare HTML block page (4580 bytes); title: Attention Required! | Cloudflare
+
+=== normal UA GET /healthz ===
+HTTP 200
+date: Wed, 30 Dec 2026 12:49:44 GMT
+server: cloudflare
+cf-ray: a7212a8a99c7c5bc-SIN
+content-type: application/json
+body: {"status":"ok"}
+
