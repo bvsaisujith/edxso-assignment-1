@@ -38,7 +38,7 @@ echo "==> [$LABEL] HTTP scraping probe against $BASE_URL"
 grep -E '"(defended|read_429_count|generate_rate_limited|read_rate_limited|page_size_capped)"' "$OUT_SCRAPING" || true
 
 echo "==> [$LABEL] Database access probe inside $API_CONTAINER"
-MSYS_NO_PATHCONV=1 docker cp "$ROOT/scripts/security_evidence.py" "${API_CONTAINER}:/tmp/security_evidence.py" >/dev/null
+docker cp "$ROOT/scripts/security_evidence.py" "${API_CONTAINER}:/tmp/security_evidence.py" >/dev/null
 MSYS_NO_PATHCONV=1 docker exec -e PYTHONPATH=/app "$API_CONTAINER" python /tmp/security_evidence.py >"$OUT_DB"
 grep -E '"(role|rls_enforced|api_role_least_privilege)"' "$OUT_DB" || true
 

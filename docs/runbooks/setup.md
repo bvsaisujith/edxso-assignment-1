@@ -42,6 +42,12 @@ t = re.sub(r"^JWT_SECRET=.*$", f"JWT_SECRET={rnd(64)}", t, flags=re.M)
 t = re.sub(r"^ADMIN_PASSWORD=.*$", f"ADMIN_PASSWORD={rnd(24)}", t, flags=re.M)
 t = re.sub(r"^GRAFANA_ADMIN_PASSWORD=.*$", f"GRAFANA_ADMIN_PASSWORD={rnd(24)}", t, flags=re.M)
 t = re.sub(r"^SYNTHETIC_PASSWORD=.*$", f"SYNTHETIC_PASSWORD={rnd(28)}", t, flags=re.M)
+t = re.sub(r"^API_DB_PASSWORD=.*$", f"API_DB_PASSWORD={rnd(32)}", t, flags=re.M)
+t = re.sub(r"^WORKER_DB_PASSWORD=.*$", f"WORKER_DB_PASSWORD={rnd(32)}", t, flags=re.M)
+t = re.sub(r"^EXPORTER_DB_PASSWORD=.*$", f"EXPORTER_DB_PASSWORD={rnd(32)}", t, flags=re.M)
+# Keep the owner URL password in sync with POSTGRES_PASSWORD.
+pw = re.search(r"^POSTGRES_PASSWORD=(.*)$", t, flags=re.M).group(1)
+t = re.sub(r"(^DATABASE_URL=postgresql://edxso:)[^@]*(@)", rf"\g<1>{pw}\g<2>", t, flags=re.M)
 p.write_text(t)
 PY
 chmod 600 .env   # optional on Windows
@@ -50,6 +56,13 @@ chmod 600 .env   # optional on Windows
 - `.env` is ignored by Git and `.dockerignore`; never commit it.
 - `WEB_PORT` defaults to `18080` because `8080` is blocked on some Windows hosts.
 - The admin account is created on API startup from `ADMIN_EMAIL`/`ADMIN_PASSWORD`.
+- `API_DB_PASSWORD`, `WORKER_DB_PASSWORD` and `EXPORTER_DB_PASSWORD` are used by
+  `python -m app.migrate` to create/update the least-privilege roles
+  (`edxso_api`, `edxso_worker`, `edxso_exporter`). The role URLs deliberately
+  contain no password; it is injected from those variables.
+- `DATABASE_URL` (owner role `edxso`) is kept for migrations, admin bootstrap,
+  the synthetic wallet top-up and backward-compatible rollback. Its password
+  must match `POSTGRES_PASSWORD`.
 
 ## 3. Start the stack
 
@@ -119,17 +132,25 @@ python tests/smoke.py
 
 ## 6. Optional: public access through Cloudflare Tunnel
 
-1. In Cloudflare Zero Trust → Networks → Tunnels, create a tunnel (e.g. `edxso-local`).
-2. Add a public hostname, e.g. `app.<your-domain>`, service `http://web:80`.
+1. In Cloudflare Zero Trust → Networks → Tunnels, create a tunnel named `edxso-1`.
+2. Add public hostname `edxso-1.thedeploymentlab.app` (subdomain `edxso-1`,
+   domain `thedeploymentlab.app`), service `http://web:80`.
 3. Copy the tunnel token into `.env` as `CLOUDFLARE_TUNNEL_TOKEN=...`.
-4. Start the tunnel profile:
+4. Start the tunnel through the deploy script so `IMAGE_TAG` is set:
 
    ```bash
-   docker compose -f infra/docker-compose.yml --env-file .env --profile tunnel up -d
+   ENABLE_TUNNEL=true bash infra/deploy.sh
    ```
 
-5. Add the free WAF custom rule and the one free rate-limiting rule on `/api/` as
-   described in `docs/runbooks/cloudflare.md`.
+   For a tunnel-only restart while the stack is already deployed, set
+   `IMAGE_TAG="$(cat infra/.deploy/current_tag)"` and use
+   `docker compose ... --profile tunnel up -d --no-deps cloudflared`.
+   Never run a bare `docker compose up` without `IMAGE_TAG`; it defaults to the
+   stale `:dev` tag (see `docs/evidence/security/deployment-drift.txt`).
+
+5. Add the free WAF custom rule (verified active) and the one free rate-limiting
+   rule on `/api/` (open finding F-05) as described in
+   `docs/runbooks/cloudflare.md`.
 
 Never expose ports 3000/9090/9093/9100/9000/9091 publicly, and never run the load test
 through Cloudflare (it would trip the edge rate limit and load a shared service).

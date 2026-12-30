@@ -1,0 +1,7 @@
+captured_at: 2026-12-30T11:39:33Z
+GET https://edxso-1.thedeploymentlab.app/api/jobs (no token)
+{"detail":"Not authenticated"}
+HTTP 401
+GET https://edxso-1.thedeploymentlab.app/api/jobs (normal UA, no token)
+{"detail":"Not authenticated"}
+HTTP 401

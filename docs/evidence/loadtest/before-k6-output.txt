@@ -1,0 +1,49 @@
+
+
+  █ THRESHOLDS 
+
+    checks
+    ✓ 'rate>0.99' rate=100.00%
+
+    http_req_duration{endpoint:generate}
+    ✓ 'p(95)<2000' p(95)=1.75s
+
+    http_req_failed
+    ✓ 'rate<0.01' rate=0.11%
+
+
+  █ TOTAL RESULTS 
+
+    checks_total.......: 150     0.096417/s
+    checks_succeeded...: 100.00% 150 out of 150
+    checks_failed......: 0.00%   0 out of 150
+
+    ✓ generate returned 202
+    ✓ generate returned a job id
+    ✓ job ended succeeded
+
+    CUSTOM
+    generate_accepted..............: 100.00% 50 out of 50
+    job_time_to_terminal...........: avg=12m59s  min=1m12s   med=13m14s  p(90)=22m12s  p(95)=24m1s   max=25m44s
+    jobs_succeeded.................: 50      0.032139/s
+    token_refreshes................: 22      0.014141/s
+
+    HTTP
+    http_req_duration..............: avg=24ms    min=602.5µs med=15.52ms p(90)=31.51ms p(95)=48.91ms max=1.77s 
+      { endpoint:generate }........: avg=1.32s   min=476.7ms med=1.37s   p(90)=1.75s   p(95)=1.75s   max=1.77s 
+      { expected_response:true }...: avg=24.02ms min=602.5µs med=15.52ms p(90)=31.52ms p(95)=48.92ms max=1.77s 
+    http_req_failed................: 0.11%   22 out of 19384
+    http_reqs......................: 19384   12.45965/s
+
+    EXECUTION
+    iteration_duration.............: avg=12m59s  min=1m12s   med=13m14s  p(90)=22m12s  p(95)=24m1s   max=25m44s
+    iterations.....................: 50      0.032139/s
+    vus............................: 1       min=0           max=50
+    vus_max........................: 50      min=50          max=50
+
+    NETWORK
+    data_received..................: 16 MB   10 kB/s
+    data_sent......................: 8.7 MB  5.6 kB/s
+
+
+

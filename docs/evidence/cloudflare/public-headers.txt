@@ -1,0 +1,19 @@
+HTTP/1.1 200 OK
+Date: Wed, 30 Dec 2026 11:39:40 GMT
+Content-Type: text/html
+Transfer-Encoding: chunked
+Connection: keep-alive
+Report-To: {"group":"cf-nel","max_age":604800,"endpoints":[{"url":"https://a.nel.cloudflare.com/report/v4?s=eXf5xiuCih%2FgT%2FdDgIKFdAYEFDETA1Iq0XT2YSMMkJy1r5Xtp9IMd%2Fa3%2FqLkWRIFyb5oYQs1D1%2FK5xrobxCK8DraEcBAgRCi3r3MHR4sNqTe21%2FqhVqdgBhDuOOmzEsj8uk3A7CdYYvAw4tv37z1"}]}
+content-security-policy: default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'
+Nel: {"report_to":"cf-nel","success_fraction":0.0,"max_age":604800}
+last-modified: Tue, 29 Dec 2026 13:29:41 GMT
+permissions-policy: camera=(), microphone=(), geolocation=()
+referrer-policy: no-referrer
+Server: cloudflare
+x-content-type-options: nosniff
+x-frame-options: DENY
+cf-cache-status: DYNAMIC
+vary: accept-encoding
+CF-RAY: a720c3e6a91a6bf3-SIN
+alt-svc: h3=":443"; ma=86400
+

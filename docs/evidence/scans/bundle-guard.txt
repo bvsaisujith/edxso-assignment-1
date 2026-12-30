@@ -1,0 +1,2 @@
+Bundle guard: scanned 3 file(s): web\index.html, web\app.js, web\style.css
+RESULT: PASS (no localhost URLs or secret patterns in the bundle)

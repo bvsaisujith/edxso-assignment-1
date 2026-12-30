@@ -1,0 +1,13 @@
+postgres
+redis
+exporter
+alert-sink
+alertmanager
+api
+prometheus
+grafana
+pushgateway
+reconciler
+web
+synthetic
+worker

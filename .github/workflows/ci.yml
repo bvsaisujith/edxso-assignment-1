@@ -1,0 +1,168 @@
+name: CI
+
+on:
+  push:
+    branches: [main, dev, "sprint/**", "feature/**", "hot-fix/**"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  PYTHON_VERSION: "3.12"
+  GITLEAKS_VERSION: "8.30.1"
+  TRIVY_VERSION: "0.77.0"
+  PIP_AUDIT_VERSION: "2.10.1"
+
+jobs:
+  # Task 7: any pytest failure blocks the release.
+  tests:
+    name: Tests (pytest)
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: edxso
+          POSTGRES_PASSWORD: ci-postgres-password
+          POSTGRES_DB: edxso
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U edxso -d edxso"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 12
+    env:
+      # conftest.py derives the role URLs (edxso_api / edxso_worker /
+      # edxso_exporter) from this owner URL and the *_DB_PASSWORD values.
+      DATABASE_URL: postgresql://edxso:ci-postgres-password@localhost:5432/edxso
+      POSTGRES_PASSWORD: ci-postgres-password
+      API_DB_PASSWORD: ci-api-db-password-0123456789abcdef
+      WORKER_DB_PASSWORD: ci-worker-db-password-0123456789abcdef
+      EXPORTER_DB_PASSWORD: ci-exporter-db-password-0123456789abcdef
+      REDIS_URL: redis://localhost:6379/0
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+      - name: Install test dependencies
+        run: pip install -r requirements-dev.txt
+      - name: Run pytest (Task 1 + security + auth tests)
+        run: pytest -q
+
+  # Task 7: any gitleaks finding blocks the release.
+  secrets:
+    name: Secrets (gitleaks)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # scan full git history, not just the tip
+      - name: Install gitleaks
+        run: |
+          curl -sSfL "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz" \
+            | sudo tar -xz -C /usr/local/bin gitleaks
+      - name: Scan git history
+        run: |
+          gitleaks git . --config .gitleaks.toml --redact --no-banner --exit-code 1 \
+            --report-format json --report-path gitleaks-report.json
+      - name: Upload report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: gitleaks-report
+          path: gitleaks-report.json
+          if-no-files-found: ignore
+
+  # Task 7: pip-audit blocks a known vulnerability with a fix; no-fix findings
+  # warn only when a reason is recorded in security/pip-audit-ignore.json.
+  dependencies:
+    name: Dependencies (pip-audit)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+      - name: Install pip-audit
+        run: pip install "pip-audit==${PIP_AUDIT_VERSION}"
+      - name: Audit requirements (runtime + test)
+        run: |
+          pip-audit -r requirements-dev.txt --format json --output pip-audit-report.json || true
+          python scripts/pip_audit_gate.py pip-audit-report.json \
+            --allow-file security/pip-audit-ignore.json
+      - name: Upload report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pip-audit-report
+          path: pip-audit-report.json
+          if-no-files-found: ignore
+
+  # Task 7: Trivy blocks a fixable CRITICAL; HIGH and below warn only.
+  images:
+    name: Images (Trivy)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build application and web images
+        run: |
+          docker build -t edxso-app:ci .
+          docker build -f web/Dockerfile -t edxso-web:ci .
+      - name: Install Trivy
+        run: |
+          curl -sSfL https://raw.githubusercontent.com/aquasecurity/trivy/main/contrib/install.sh \
+            | sudo sh -s -- -b /usr/local/bin "v${TRIVY_VERSION}"
+      - name: Scan application image
+        run: |
+          trivy image --format json --output trivy-app.json \
+            --severity CRITICAL,HIGH,MEDIUM,LOW edxso-app:ci || true
+          python scripts/trivy_gate.py trivy-app.json
+      - name: Scan web image
+        run: |
+          trivy image --format json --output trivy-web.json \
+            --severity CRITICAL,HIGH,MEDIUM,LOW edxso-web:ci || true
+          python scripts/trivy_gate.py trivy-web.json
+      - name: Upload reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: trivy-reports
+          path: |
+            trivy-app.json
+            trivy-web.json
+          if-no-files-found: ignore
+
+  # Task 7: any localhost URL or secret pattern in the browser bundle blocks.
+  bundle:
+    name: Bundle guard
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Scan static bundle sources
+        run: python3 scripts/bundle_guard.py web/index.html web/app.js web/style.css
+      - name: Build web image and scan the files actually shipped
+        run: |
+          docker build -f web/Dockerfile -t edxso-web:ci .
+          cid="$(docker create edxso-web:ci)"
+          mkdir -p bundle-dist
+          docker cp "${cid}:/usr/share/nginx/html/." bundle-dist/
+          docker rm "${cid}"
+          python3 scripts/bundle_guard.py bundle-dist

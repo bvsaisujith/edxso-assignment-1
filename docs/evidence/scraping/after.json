@@ -1,0 +1,43 @@
+{
+  "access_control": {
+    "attacker_reads_victim_job_status": 404,
+    "attacker_sees_victim_job_body": false,
+    "unauthenticated_list_status": 401
+  },
+  "base_url": "http://127.0.0.1:18080",
+  "defended": true,
+  "findings": {
+    "generate_rate_limited": true,
+    "ownership_enforced": true,
+    "page_size_capped": true,
+    "read_429_count": 32,
+    "read_rate_limited": true,
+    "unauthenticated_blocked": true
+  },
+  "finished_at": "2026-12-30T11:25:52Z",
+  "generate_flood": {
+    "first_retry_after": "58",
+    "requests": 25,
+    "status_counts": {
+      "202": 20,
+      "429": 5
+    }
+  },
+  "generate_requests": 25,
+  "page_size_cap": {
+    "requested_limit": 1000,
+    "returned_items": null,
+    "status": 422
+  },
+  "read_flood": {
+    "elapsed_seconds": 9.53,
+    "first_retry_after": "51",
+    "requests": 180,
+    "status_counts": {
+      "200": 148,
+      "429": 32
+    }
+  },
+  "read_requests": 180,
+  "started_at": "2026-12-30T11:25:37Z"
+}

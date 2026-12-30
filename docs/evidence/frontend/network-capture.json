@@ -1,0 +1,154 @@
+{
+  "authorization_header_only_on_same_origin": true,
+  "browser_storage_keys": {
+    "local": [],
+    "session": [
+      "edxso_token"
+    ]
+  },
+  "captured_at": "2026-12-30T11:30:49Z",
+  "console_errors": [],
+  "findings": [],
+  "logical_host": "web",
+  "no_cross_origin_or_loopback_requests": true,
+  "note": "The JWT is kept in sessionStorage (key edxso_token) and only sent as an Authorization header to same-origin /api requests. Credit cost is fetched from GET /api/me, not hard-coded in the bundle.",
+  "page_title": "EDXSO AI Studio",
+  "page_url": "http://172.21.0.5:80/",
+  "request_count": 13,
+  "requests": [
+    {
+      "has_authorization_header": false,
+      "loopback_host": false,
+      "method": "GET",
+      "path": "/",
+      "post_data": null,
+      "resource_type": "document",
+      "same_origin": true,
+      "url": "http://172.21.0.5/"
+    },
+    {
+      "has_authorization_header": false,
+      "loopback_host": false,
+      "method": "GET",
+      "path": "/style.css",
+      "post_data": null,
+      "resource_type": "stylesheet",
+      "same_origin": true,
+      "url": "http://172.21.0.5/style.css"
+    },
+    {
+      "has_authorization_header": false,
+      "loopback_host": false,
+      "method": "GET",
+      "path": "/app.js",
+      "post_data": null,
+      "resource_type": "script",
+      "same_origin": true,
+      "url": "http://172.21.0.5/app.js"
+    },
+    {
+      "has_authorization_header": false,
+      "loopback_host": false,
+      "method": "POST",
+      "path": "/api/auth/register",
+      "post_data": "{\"email\": \"capture-50d95ea1@example.com\", \"password\": \"<redacted-probe-password>\"}",
+      "resource_type": "fetch",
+      "same_origin": true,
+      "url": "http://172.21.0.5/api/auth/register"
+    },
+    {
+      "has_authorization_header": true,
+      "loopback_host": false,
+      "method": "GET",
+      "path": "/api/me",
+      "post_data": null,
+      "resource_type": "fetch",
+      "same_origin": true,
+      "url": "http://172.21.0.5/api/me"
+    },
+    {
+      "has_authorization_header": true,
+      "loopback_host": false,
+      "method": "GET",
+      "path": "/api/jobs",
+      "post_data": null,
+      "resource_type": "fetch",
+      "same_origin": true,
+      "url": "http://172.21.0.5/api/jobs?limit=20"
+    },
+    {
+      "has_authorization_header": true,
+      "loopback_host": false,
+      "method": "POST",
+      "path": "/api/generate",
+      "post_data": "{}",
+      "resource_type": "fetch",
+      "same_origin": true,
+      "url": "http://172.21.0.5/api/generate"
+    },
+    {
+      "has_authorization_header": true,
+      "loopback_host": false,
+      "method": "GET",
+      "path": "/api/me",
+      "post_data": null,
+      "resource_type": "fetch",
+      "same_origin": true,
+      "url": "http://172.21.0.5/api/me"
+    },
+    {
+      "has_authorization_header": true,
+      "loopback_host": false,
+      "method": "GET",
+      "path": "/api/jobs",
+      "post_data": null,
+      "resource_type": "fetch",
+      "same_origin": true,
+      "url": "http://172.21.0.5/api/jobs?limit=20"
+    },
+    {
+      "has_authorization_header": true,
+      "loopback_host": false,
+      "method": "GET",
+      "path": "/api/me",
+      "post_data": null,
+      "resource_type": "fetch",
+      "same_origin": true,
+      "url": "http://172.21.0.5/api/me"
+    },
+    {
+      "has_authorization_header": true,
+      "loopback_host": false,
+      "method": "GET",
+      "path": "/api/jobs",
+      "post_data": null,
+      "resource_type": "fetch",
+      "same_origin": true,
+      "url": "http://172.21.0.5/api/jobs?limit=20"
+    },
+    {
+      "has_authorization_header": true,
+      "loopback_host": false,
+      "method": "GET",
+      "path": "/api/me",
+      "post_data": null,
+      "resource_type": "fetch",
+      "same_origin": true,
+      "url": "http://172.21.0.5/api/me"
+    },
+    {
+      "has_authorization_header": true,
+      "loopback_host": false,
+      "method": "GET",
+      "path": "/api/jobs",
+      "post_data": null,
+      "resource_type": "fetch",
+      "same_origin": true,
+      "url": "http://172.21.0.5/api/jobs?limit=20"
+    }
+  ],
+  "requests_with_authorization_header": 9,
+  "saw_localhost_in_any_request": false,
+  "screenshot": "docs/evidence/frontend/frontend.png",
+  "screenshot_container_path": "/tmp/shots/frontend.png"
+}

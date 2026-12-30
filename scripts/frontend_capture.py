@@ -52,13 +52,29 @@ def main() -> int:
     requests: list[dict[str, object]] = []
     console_errors: list[str] = []
 
+    def _redacted_post_data(request) -> str | None:
+        if request.method != "POST":
+            return None
+        raw = request.post_data
+        if not raw:
+            return None
+        try:
+            parsed_body = json.loads(raw)
+        except (TypeError, ValueError):
+            return raw
+        if isinstance(parsed_body, dict) and "password" in parsed_body:
+            parsed_body["password"] = "<redacted-probe-password>"
+        return json.dumps(parsed_body, sort_keys=True)
+
     def on_request(request):
+        header_names = {name.lower() for name in request.headers}
         requests.append(
             {
                 "method": request.method,
                 "url": request.url,
                 "resource_type": request.resource_type,
-                "post_data": request.post_data if request.method == "POST" else None,
+                "post_data": _redacted_post_data(request),
+                "has_authorization_header": "authorization" in header_names,
             }
         )
 
@@ -87,13 +103,23 @@ def main() -> int:
         time.sleep(2)
         page.click("#refresh-btn")
         time.sleep(1.5)
+        storage_keys = page.evaluate(
+            "() => ({local: Object.keys(localStorage).sort(), session: Object.keys(sessionStorage).sort()})"
+        )
         screenshot_path = os.path.join(SHOT_DIR, "frontend.png")
         page.screenshot(path=screenshot_path, full_page=True)
         title = page.title()
         context.close()
         browser.close()
 
-    origin = base_url
+    parsed_base = urlparse(base_url)
+    default_port = 443 if parsed_base.scheme == "https" else 80
+    port_suffix = (
+        f":{parsed_base.port}"
+        if parsed_base.port and parsed_base.port != default_port
+        else ""
+    )
+    origin = f"{parsed_base.scheme}://{parsed_base.hostname}{port_suffix}"
     findings: list[str] = []
     normalized = []
     for req in requests:
@@ -115,6 +141,8 @@ def main() -> int:
             }
         )
 
+    auth_requests = [r for r in normalized if r["has_authorization_header"]]
+    auth_only_same_origin = all(r["same_origin"] for r in auth_requests)
     report = {
         "captured_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
         "page_url": base_url + "/",
@@ -128,11 +156,13 @@ def main() -> int:
         "findings": findings,
         "no_cross_origin_or_loopback_requests": not findings,
         "saw_localhost_in_any_request": any("localhost" in str(r["url"]) for r in normalized),
-        "authorization_header_in_browser_storage_only": True,
+        "browser_storage_keys": storage_keys,
+        "requests_with_authorization_header": len(auth_requests),
+        "authorization_header_only_on_same_origin": auth_only_same_origin,
         "note": (
-            "The JWT lives in browser storage and is only sent as an Authorization header to the "
-            "same origin; the bundle contains no API keys, secrets or business rules (credit cost "
-            "comes from GET /api/me, not from constants in app.js)."
+            "The JWT is kept in sessionStorage (key edxso_token) and only sent as an "
+            "Authorization header to same-origin /api requests. Credit cost is fetched "
+            "from GET /api/me, not hard-coded in the bundle."
         ),
     }
     print(json.dumps(report, indent=2, sort_keys=True))
