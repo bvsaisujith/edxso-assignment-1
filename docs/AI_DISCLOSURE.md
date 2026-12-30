@@ -66,3 +66,10 @@ submission checklist requires.
 - The first RLS draft used a metric label `bucket` while the Prometheus alert
   queried `rate_limit_hits_total` without labels; both were aligned to
   `reason` after reviewing rule output.
+- `tests/conftest.py` initially hard-coded Redis host `redis` for the test DB;
+  the first GitHub Actions run failed on `localhost` and the test URL is now
+  derived from the environment's `REDIS_URL`.
+- Gitleaks flagged the public Python base-image `GPG_KEY` fingerprint inside
+  the raw Trivy JSON report; `.gitleaks.toml` now has one narrow, path-scoped
+  allowlist entry for that exact public value, and the default rules remain
+  active (verified with a self-test finding).

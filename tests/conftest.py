@@ -13,7 +13,19 @@ from uuid import uuid4
 # Environment must be configured BEFORE importing application modules,
 # because app.config.get_settings() is cached.
 # ---------------------------------------------------------------------------
+from urllib.parse import urlsplit, urlunsplit
+
 from psycopg.conninfo import conninfo_to_dict, make_conninfo
+
+# Derive the test Redis URL (DB 1) from whatever REDIS_URL the test environment
+# provides, so the same suite works in Compose (redis://redis:6379/0) and in
+# GitHub Actions (redis://localhost:6379/0). TEST_REDIS_URL still overrides.
+_redis_base = os.environ.get("REDIS_URL", "redis://redis:6379/0")
+_redis_parts = urlsplit(_redis_base)
+TEST_REDIS_URL = os.environ.get(
+    "TEST_REDIS_URL",
+    urlunsplit((_redis_parts.scheme, _redis_parts.netloc, "/1", "", "")),
+)
 
 # In Compose the tests service sets DATABASE_URL to the owner role with a
 # password (pointing at edxso_test). Locally it defaults to the owner URL.
@@ -53,7 +65,7 @@ os.environ.update(
         "API_DB_PASSWORD": API_DB_PASSWORD,
         "WORKER_DB_PASSWORD": WORKER_DB_PASSWORD,
         "EXPORTER_DB_PASSWORD": EXPORTER_DB_PASSWORD,
-        "REDIS_URL": os.environ.get("TEST_REDIS_URL", "redis://redis:6379/1"),
+        "REDIS_URL": TEST_REDIS_URL,
         "QUEUE_NAME": "jobs-test",
         "WORK_MIN_SECONDS": "0",
         "WORK_MAX_SECONDS": "0",
