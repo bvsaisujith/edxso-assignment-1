@@ -1,0 +1,7 @@
+# Compose override used ONLY by scripts/demo_broken_bundle.sh to reproduce the
+# postmortem failure (a web bundle whose API base is http://localhost:8000).
+#   docker compose -f infra/docker-compose.yml -f infra/broken-localhost-demo.yml \
+#     --env-file .env up -d --no-deps web
+services:
+  web:
+    image: edxso-web:broken-localhost-demo

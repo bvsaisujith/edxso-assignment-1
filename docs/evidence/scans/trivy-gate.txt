@@ -1,0 +1,20 @@
+Trivy gate: findings by severity/fixability
+  HIGH: 53
+  HIGH_fixable: 9
+  LOW: 71
+  LOW_fixable: 4
+  MEDIUM: 87
+  MEDIUM_fixable: 12
+  UNKNOWN: 38
+WARN  trivy-app.json: LOW CVE-2011-3374 apt 3.0.4 (no fix yet)
+WARN  trivy-app.json: LOW TEMP-0841856-B18BAF bash 5.2.37-2+b10 (no fix yet)
+WARN  trivy-app.json: HIGH CVE-2026-76642 bsdutils 1:2.41.5-0+deb13u1 (no fix yet)
+WARN  trivy-app.json: HIGH CVE-2026-78408 bsdutils 1:2.41.5-0+deb13u1 (no fix yet)
+WARN  trivy-app.json: HIGH CVE-2026-78409 bsdutils 1:2.41.5-0+deb13u1 (no fix yet)
+WARN  trivy-app.json: HIGH CVE-2026-78410 bsdutils 1:2.41.5-0+deb13u1 (no fix yet)
+WARN  trivy-app.json: MEDIUM CVE-2026-3184 bsdutils 1:2.41.5-0+deb13u1 (no fix yet)
+WARN  trivy-app.json: LOW CVE-2022-0563 bsdutils 1:2.41.5-0+deb13u1 (no fix yet)
+WARN  trivy-app.json: LOW CVE-2017-18018 coreutils 9.7-3 (no fix yet)
+WARN  trivy-app.json: LOW CVE-2025-5278 coreutils 9.7-3 (no fix yet)
+WARN  ... and 264 more warnings in the JSON report
+RESULT: PASS (274 warnings, 0 fixable critical)

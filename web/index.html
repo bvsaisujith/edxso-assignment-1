@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="referrer" content="no-referrer" />
+    <title>EDXSO AI Studio</title>
+    <link rel="stylesheet" href="/style.css" />
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="brand">EDXSO <span>AI Studio</span></div>
+      <div id="session-bar" class="session hidden">
+        <span id="user-email" class="muted"></span>
+        <button id="logout-btn" class="ghost" type="button">Log out</button>
+      </div>
+    </header>
+
+    <main class="container">
+      <!-- Auth view -->
+      <section id="auth-view" class="auth-wrap">
+        <div class="card auth-card">
+          <div class="tabs" role="tablist">
+            <button id="tab-login" class="tab active" type="button" role="tab">Log in</button>
+            <button id="tab-register" class="tab" type="button" role="tab">Create account</button>
+          </div>
+          <form id="auth-form" novalidate>
+            <label for="email">Email</label>
+            <input id="email" name="email" type="email" autocomplete="email" placeholder="you@example.test" required />
+            <label for="password">Password</label>
+            <input id="password" name="password" type="password" autocomplete="current-password" placeholder="At least 8 characters" minlength="8" required />
+            <p id="auth-error" class="error hidden" role="alert"></p>
+            <button id="auth-submit" class="primary" type="submit">Log in</button>
+          </form>
+          <p class="hint">Demo environment with synthetic test accounts. Do not enter real data.</p>
+        </div>
+      </section>
+
+      <!-- Dashboard view -->
+      <section id="dashboard-view" class="hidden">
+        <div class="stats">
+          <div class="card stat">
+            <span class="stat-label">Available credits</span>
+            <strong id="wallet-available">–</strong>
+          </div>
+          <div class="card stat">
+            <span class="stat-label">Reserved</span>
+            <strong id="wallet-reserved">–</strong>
+          </div>
+          <div class="card stat">
+            <span class="stat-label">Balance</span>
+            <strong id="wallet-balance">–</strong>
+          </div>
+          <div class="card stat">
+            <span class="stat-label">Cost per job</span>
+            <strong id="job-cost">–</strong>
+          </div>
+        </div>
+
+        <div class="card generate-card">
+          <div>
+            <h1>Generate a video ad</h1>
+            <p class="muted">Generation runs in the background and usually takes 30–90 seconds. Credits are reserved when you click and only charged if the job succeeds.</p>
+          </div>
+          <button id="generate-btn" class="primary big" type="button">Generate video</button>
+        </div>
+        <p id="generate-message" class="message hidden" role="status"></p>
+
+        <div class="card jobs-card">
+          <div class="jobs-head">
+            <h2>Your jobs</h2>
+            <button id="refresh-btn" class="ghost" type="button">Refresh</button>
+          </div>
+          <p id="jobs-empty" class="muted hidden">No jobs yet. Click “Generate video” to create one.</p>
+          <ul id="jobs-list" class="jobs-list"></ul>
+        </div>
+      </section>
+    </main>
+
+    <script src="/app.js" defer></script>
+  </body>
+</html>

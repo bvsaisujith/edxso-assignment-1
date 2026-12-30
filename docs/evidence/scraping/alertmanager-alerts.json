@@ -1,0 +1,41 @@
+{
+    "value":  [
+                  {
+                      "annotations":  {
+                                          "description":  "More than 10 requests were rejected with 429 in the last 5 minutes. Review the user/bucket in API logs. Runbook: docs/runbooks/incident-response.md#scraping-rate-limited",
+                                          "summary":  "Sustained rate-limit hits (possible scraping)"
+                                      },
+                      "endsAt":  "2026-12-30T11:29:54.611Z",
+                      "fingerprint":  "ebdd231b0547d97e",
+                      "receivers":  [
+                                        {
+                                            "name":  "chat"
+                                        }
+                                    ],
+                      "startsAt":  "2026-12-30T11:25:54.611Z",
+                      "status":  {
+                                     "inhibitedBy":  [
+
+                                                     ],
+                                     "mutedBy":  [
+
+                                                 ],
+                                     "silencedBy":  [
+
+                                                    ],
+                                     "state":  "active"
+                                 },
+                      "updatedAt":  "2026-12-30T11:25:59.119Z",
+                      "generatorURL":  "http://7fdf5d961e39:9090/graph?g0.expr=sum%28increase%28rate_limit_hits_total%5B5m%5D%29%29+%3E+10\u0026g0.tab=1",
+                      "labels":  {
+                                     "alertname":  "ScrapingRateLimited",
+                                     "category":  "security",
+                                     "component":  "api",
+                                     "service":  "ai-studio",
+                                     "severity":  "warning",
+                                     "stack":  "edxso"
+                                 }
+                  }
+              ],
+    "Count":  1
+}

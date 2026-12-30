@@ -1,0 +1,31 @@
+# Secrets and local configuration
+.env
+.env.*
+!.env.example
+infra/.env
+infra/.deploy/
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
+
+# Test and tool output
+artifacts/
+results/
+test-results/
+playwright-report/
+loadtest-results/
+*.log
+
+# Wrangler local state (Cloudflare OAuth/config cache)
+.wrangler/
+
+# OS / editors
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

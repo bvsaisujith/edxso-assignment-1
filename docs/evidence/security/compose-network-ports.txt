@@ -1,0 +1,38 @@
+
+        target: /data
+    ports:
+        target: 9000
+        published: "9000"
+        target: /etc/alertmanager/alertmanager.yml
+        target: /alertmanager
+    ports:
+        target: 9093
+        published: "9093"
+      target: runtime
+    ports:
+        target: 9100
+        published: "9100"
+        target: /etc/grafana/provisioning
+        target: /var/lib/grafana/dashboards
+        target: /var/lib/grafana
+    ports:
+        target: 3000
+        published: "3000"
+        target: /var/lib/postgresql/data
+        target: /etc/prometheus/prometheus.yml
+        target: /etc/prometheus/alerts.yml
+        target: /prometheus
+    ports:
+        target: 9090
+        published: "9090"
+    ports:
+        target: 9091
+        published: "9091"
+        target: /data
+    ports:
+        target: 80
+        published: "18080"
+    internal: true
+  target: runtime
+
+
