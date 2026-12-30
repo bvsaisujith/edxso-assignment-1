@@ -1,0 +1,56 @@
+Deployment drift incident observed during Task 6 evidence capture (2026-12-30 UTC)
+
+What happened
+--------------
+After the first hardened deploy (tag d43c1d5862fd) and tunnel start, a manual
+`docker compose ... --profile tunnel up -d cloudflared` command was run without
+setting IMAGE_TAG. Compose uses `edxso-app:${IMAGE_TAG:-dev}` and
+`edxso-web:${IMAGE_TAG:-dev}`, so it recreated the api and web containers from
+the old local `:dev` images (pre-hardening code) while postgres/redis/worker
+stayed on the hardened tag.
+
+How it was detected
+-------------------
+The scrape probe was re-run before the final deploy and returned
+`defended=false` (see docs/evidence/scraping/before.json, captured
+2026-12-30T11:10:00Z, base_url http://127.0.0.1:18080):
+  generate: 25/25 HTTP 202 (no 429)
+  reads:    180/180 HTTP 200 (no 429)
+`docker inspect edxso-api-1 --format "{{.Config.Image}}"` showed
+`edxso-app:dev` while the rest of the stack was on the hardened tag. The
+database probe on that container (docs/evidence/security/before-db-access.json)
+also showed the API connected as the bootstrap superuser `edxso`
+(rolsuper=true, rolbypassrls=true), with RLS effectively bypassed even though
+migration 002 had been applied.
+
+Why it matters
+--------------
+From the manual compose command until the final redeploy, the public hostname
+served the pre-hardening API image: per-user rate limiting and the API least
+privilege role were not active on that container, although the original
+app-level authorization check (foreign job -> 404) was still enforced.
+
+Remediation
+-----------
+1. Redeployed through `ENABLE_TUNNEL=true bash infra/deploy.sh` with a clean
+   commit tag (final tag 4274ff2b7cb4). `deploy.sh` exports IMAGE_TAG for the
+   whole compose invocation and starts cloudflared through the tunnel profile.
+2. Updated docs/runbooks/cloudflare.md to require `deploy.sh` / an explicit
+   IMAGE_TAG and never run a bare compose up that can recreate api/web.
+3. Re-ran the after probes against the final tag:
+   - docs/evidence/scraping/after.json: defended=true, 5x429 generate flood,
+     32x429 read flood, page cap 422.
+   - docs/evidence/security/after-db-access.json: role edxso_api,
+     rolsuper=false, rolbypassrls=false, rls_enforced=true,
+     raw API pool sees 0 jobs, user B sees 0 jobs.
+4. Verified container images for api, web, worker, reconciler, exporter and
+   synthetic all report the final tag (see final deploy notes in security.md).
+
+Final verification snapshot (2026-12-30, after redeploy):
+  edxso-api-1        edxso-app:4274ff2b7cb4
+  edxso-web-1        edxso-web:4274ff2b7cb4
+  edxso-worker-1     edxso-app:4274ff2b7cb4
+  edxso-reconciler-1 edxso-app:4274ff2b7cb4
+  edxso-exporter-1   edxso-exporter:4274ff2b7cb4
+  edxso-synthetic-1  edxso-synthetic:4274ff2b7cb4
+  https://edxso-1.thedeploymentlab.app/healthz -> {"status":"ok"}

@@ -1,0 +1,8 @@
+broken_deployed_at=2026-12-29T14:27:57Z
+alert_fired_at=2026-12-29T14:30:51Z
+time_to_fire_seconds=174
+restored_at=2026-12-29T14:30:52Z
+alert_resolved_at=2026-12-29T14:32:04Z
+time_to_resolve_seconds=72
+fired=1
+resolved=1

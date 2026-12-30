@@ -1,0 +1,4 @@
+{
+  "comment": "No-fix vulnerabilities accepted for the EDXSO Assignment 1 demo. Every entry needs a reason; scripts/pip_audit_gate.py prints them as warnings. Vulnerabilities that have a fixed version can never be accepted here.",
+  "ignored": []
+}

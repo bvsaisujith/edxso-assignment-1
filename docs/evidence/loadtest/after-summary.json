@@ -1,0 +1,430 @@
+{
+  "metrics": {
+    "http_req_duration{endpoint:generate}": {
+      "med": 3848.7400500000003,
+      "p(90)": 4398.7632,
+      "p(95)": 4423.350115,
+      "max": 4428.4288,
+      "avg": 3364.491707999999,
+      "min": 551.6348,
+      "thresholds": {
+        "p(95)<2000": true
+      }
+    },
+    "checks": {
+      "passes": 150,
+      "fails": 0,
+      "thresholds": {
+        "rate>0.99": false
+      },
+      "value": 1
+    },
+    "http_req_duration{expected_response:true}": {
+      "p(95)": 567.8915399999993,
+      "max": 4428.4288,
+      "avg": 159.3393718762892,
+      "min": 3.7056,
+      "med": 27.2303,
+      "p(90)": 314.4024
+    },
+    "vus": {
+      "value": 1,
+      "min": 0,
+      "max": 50
+    },
+    "iterations": {
+      "count": 50,
+      "rate": 0.27774797295140924
+    },
+    "iteration_duration": {
+      "avg": 100377.10587,
+      "min": 35769.394,
+      "med": 96197.34460000001,
+      "p(90)": 142929.06088,
+      "p(95)": 150211.28035499997,
+      "max": 159174.0532
+    },
+    "http_req_failed": {
+      "passes": 0,
+      "fails": 2425,
+      "thresholds": {
+        "rate<0.01": false
+      },
+      "value": 0
+    },
+    "http_req_waiting": {
+      "avg": 158.80010371134057,
+      "min": 3.7056,
+      "med": 26.8236,
+      "p(90)": 313.77923999999996,
+      "p(95)": 566.6661799999997,
+      "max": 4425.4841
+    },
+    "generate_accepted": {
+      "passes": 50,
+      "fails": 0,
+      "value": 1
+    },
+    "http_req_blocked": {
+      "avg": 0.20871088659793818,
+      "min": 0,
+      "med": 0,
+      "p(90)": 0,
+      "p(95)": 0,
+      "max": 27.5464
+    },
+    "vus_max": {
+      "value": 50,
+      "min": 50,
+      "max": 50
+    },
+    "data_received": {
+      "count": 2018515,
+      "rate": 11212.768992440277
+    },
+    "http_req_tls_handshaking": {
+      "avg": 0,
+      "min": 0,
+      "med": 0,
+      "p(90)": 0,
+      "p(95)": 0,
+      "max": 0
+    },
+    "http_req_sending": {
+      "med": 0,
+      "p(90)": 0.5125199999999999,
+      "p(95)": 0.5554599999999997,
+      "max": 21.5945,
+      "avg": 0.09540898969072162,
+      "min": 0
+    },
+    "http_req_receiving": {
+      "max": 127.1717,
+      "avg": 0.4438591752577315,
+      "min": 0,
+      "med": 0,
+      "p(90)": 0.7144799999999999,
+      "p(95)": 1.0019399999999994
+    },
+    "data_sent": {
+      "count": 1087021,
+      "rate": 6038.357586112276
+    },
+    "jobs_succeeded": {
+      "count": 50,
+      "rate": 0.27774797295140924
+    },
+    "job_time_to_terminal": {
+      "med": 96197,
+      "p(90)": 142927.8,
+      "p(95)": 150211.49999999997,
+      "max": 159174,
+      "avg": 100376.46,
+      "min": 35768
+    },
+    "http_reqs": {
+      "count": 2425,
+      "rate": 13.470776688143347
+    },
+    "http_req_duration": {
+      "med": 27.2303,
+      "p(90)": 314.4024,
+      "p(95)": 567.8915399999993,
+      "max": 4428.4288,
+      "avg": 159.3393718762892,
+      "min": 3.7056
+    },
+    "http_req_connecting": {
+      "min": 0,
+      "med": 0,
+      "p(90)": 0,
+      "p(95)": 0,
+      "max": 26.773,
+      "avg": 0.13631884536082473
+    }
+  },
+  "setup_data": {
+    "accounts": [
+      {
+        "email": "load-1798558587585-0@example.com",
+        "password": "<redacted-loadtest-password>",
+        "token": "<redacted-expired-loadtest-jwt>"
+      },
+      {
+        "email": "load-1798558587585-1@example.com",
+        "password": "<redacted-loadtest-password>",
+        "token": "<redacted-expired-loadtest-jwt>"
+      },
+      {
+        "password": "<redacted-loadtest-password>",
+        "token": "<redacted-expired-loadtest-jwt>",
+        "email": "load-1798558587585-2@example.com"
+      },
+      {
+        "email": "load-1798558587585-3@example.com",
+        "password": "<redacted-loadtest-password>",
+        "token": "<redacted-expired-loadtest-jwt>"
+      },
+      {
+        "email": "load-1798558587585-4@example.com",
+        "password": "<redacted-loadtest-password>",
+        "token": "<redacted-expired-loadtest-jwt>"
+      },
+      {
+        "token": "<redacted-expired-loadtest-jwt>",
+        "email": "load-1798558587585-5@example.com",
+        "password": "<redacted-loadtest-password>"
+      },
+      {
+        "email": "load-1798558587585-6@example.com",
+        "password": "<redacted-loadtest-password>",
+        "token": "<redacted-expired-loadtest-jwt>"
+      },
+      {
+        "email": "load-1798558587585-7@example.com",
+        "password": "<redacted-loadtest-password>",
+        "token": "<redacted-expired-loadtest-jwt>"
+      },
+      {
+        "email": "load-1798558587585-8@example.com",
+        "password": "<redacted-loadtest-password>",
+        "token": "<redacted-expired-loadtest-jwt>"
+      },
+      {
+        "email": "load-1798558587585-9@example.com",
+        "password": "<redacted-loadtest-password>",
+        "token": "<redacted-expired-loadtest-jwt>"
+      },
+      {
+        "email": "load-1798558587585-10@example.com",
+        "password": "<redacted-loadtest-password>",
+        "token": "<redacted-expired-loadtest-jwt>"
+      },
+      {
+        "email": "load-1798558587585-11@example.com",
+        "password": "<redacted-loadtest-password>",
+        "token": "<redacted-expired-loadtest-jwt>"
+      },
+      {
+        "token": "<redacted-expired-loadtest-jwt>",
+        "email": "load-1798558587585-12@example.com",
+        "password": "<redacted-loadtest-password>"
+      },
+      {
+        "token": "<redacted-expired-loadtest-jwt>",
+        "email": "load-1798558587585-13@example.com",
+        "password": "<redacted-loadtest-password>"
+      },
+      {
+        "token": "<redacted-expired-loadtest-jwt>",
+        "email": "load-1798558587585-14@example.com",
+        "password": "<redacted-loadtest-password>"
+      },
+      {
+        "token": "<redacted-expired-loadtest-jwt>",
+        "email": "load-1798558587585-15@example.com",
+        "password": "<redacted-loadtest-password>"
+      },
+      {
+        "password": "<redacted-loadtest-password>",
+        "token": "<redacted-expired-loadtest-jwt>",
+        "email": "load-1798558587585-16@example.com"
+      },
+      {
+        "password": "<redacted-loadtest-password>",
+        "token": "<redacted-expired-loadtest-jwt>",
+        "email": "load-1798558587585-17@example.com"
+      },
+      {
+        "email": "load-1798558587585-18@example.com",
+        "password": "<redacted-loadtest-password>",
+        "token": "<redacted-expired-loadtest-jwt>"
+      },
+      {
+        "password": "<redacted-loadtest-password>",
+        "token": "<redacted-expired-loadtest-jwt>",
+        "email": "load-1798558587585-19@example.com"
+      },
+      {
+        "email": "load-1798558587585-20@example.com",
+        "password": "<redacted-loadtest-password>",
+        "token": "<redacted-expired-loadtest-jwt>"
+      },
+      {
+        "token": "<redacted-expired-loadtest-jwt>",
+        "email": "load-1798558587585-21@example.com",
+        "password": "<redacted-loadtest-password>"
+      },
+      {
+        "email": "load-1798558587585-22@example.com",
+        "password": "<redacted-loadtest-password>",
+        "token": "<redacted-expired-loadtest-jwt>"
+      },
+      {
+        "email": "load-1798558587585-23@example.com",
+        "password": "<redacted-loadtest-password>",
+        "token": "<redacted-expired-loadtest-jwt>"
+      },
+      {
+        "email": "load-1798558587585-24@example.com",
+        "password": "<redacted-loadtest-password>",
+        "token": "<redacted-expired-loadtest-jwt>"
+      },
+      {
+        "email": "load-1798558587585-25@example.com",
+        "password": "<redacted-loadtest-password>",
+        "token": "<redacted-expired-loadtest-jwt>"
+      },
+      {
+        "email": "load-1798558587585-26@example.com",
+        "password": "<redacted-loadtest-password>",
+        "token": "<redacted-expired-loadtest-jwt>"
+      },
+      {
+        "email": "load-1798558587585-27@example.com",
+        "password": "<redacted-loadtest-password>",
+        "token": "<redacted-expired-loadtest-jwt>"
+      },
+      {
+        "email": "load-1798558587585-28@example.com",
+        "password": "<redacted-loadtest-password>",
+        "token": "<redacted-expired-loadtest-jwt>"
+      },
+      {
+        "email": "load-1798558587585-29@example.com",
+        "password": "<redacted-loadtest-password>",
+        "token": "<redacted-expired-loadtest-jwt>"
+      },
+      {
+        "email": "load-1798558587585-30@example.com",
+        "password": "<redacted-loadtest-password>",
+        "token": "<redacted-expired-loadtest-jwt>"
+      },
+      {
+        "email": "load-1798558587585-31@example.com",
+        "password": "<redacted-loadtest-password>",
+        "token": "<redacted-expired-loadtest-jwt>"
+      },
+      {
+        "token": "<redacted-expired-loadtest-jwt>",
+        "email": "load-1798558587585-32@example.com",
+        "password": "<redacted-loadtest-password>"
+      },
+      {
+        "password": "<redacted-loadtest-password>",
+        "token": "<redacted-expired-loadtest-jwt>",
+        "email": "load-1798558587585-33@example.com"
+      },
+      {
+        "password": "<redacted-loadtest-password>",
+        "token": "<redacted-expired-loadtest-jwt>",
+        "email": "load-1798558587585-34@example.com"
+      },
+      {
+        "token": "<redacted-expired-loadtest-jwt>",
+        "email": "load-1798558587585-35@example.com",
+        "password": "<redacted-loadtest-password>"
+      },
+      {
+        "email": "load-1798558587585-36@example.com",
+        "password": "<redacted-loadtest-password>",
+        "token": "<redacted-expired-loadtest-jwt>"
+      },
+      {
+        "email": "load-1798558587585-37@example.com",
+        "password": "<redacted-loadtest-password>",
+        "token": "<redacted-expired-loadtest-jwt>"
+      },
+      {
+        "email": "load-1798558587585-38@example.com",
+        "password": "<redacted-loadtest-password>",
+        "token": "<redacted-expired-loadtest-jwt>"
+      },
+      {
+        "email": "load-1798558587585-39@example.com",
+        "password": "<redacted-loadtest-password>",
+        "token": "<redacted-expired-loadtest-jwt>"
+      },
+      {
+        "token": "<redacted-expired-loadtest-jwt>",
+        "email": "load-1798558587585-40@example.com",
+        "password": "<redacted-loadtest-password>"
+      },
+      {
+        "email": "load-1798558587585-41@example.com",
+        "password": "<redacted-loadtest-password>",
+        "token": "<redacted-expired-loadtest-jwt>"
+      },
+      {
+        "password": "<redacted-loadtest-password>",
+        "token": "<redacted-expired-loadtest-jwt>",
+        "email": "load-1798558587585-42@example.com"
+      },
+      {
+        "password": "<redacted-loadtest-password>",
+        "token": "<redacted-expired-loadtest-jwt>",
+        "email": "load-1798558587585-43@example.com"
+      },
+      {
+        "email": "load-1798558587585-44@example.com",
+        "password": "<redacted-loadtest-password>",
+        "token": "<redacted-expired-loadtest-jwt>"
+      },
+      {
+        "email": "load-1798558587585-45@example.com",
+        "password": "<redacted-loadtest-password>",
+        "token": "<redacted-expired-loadtest-jwt>"
+      },
+      {
+        "email": "load-1798558587585-46@example.com",
+        "password": "<redacted-loadtest-password>",
+        "token": "<redacted-expired-loadtest-jwt>"
+      },
+      {
+        "email": "load-1798558587585-47@example.com",
+        "password": "<redacted-loadtest-password>",
+        "token": "<redacted-expired-loadtest-jwt>"
+      },
+      {
+        "email": "load-1798558587585-48@example.com",
+        "password": "<redacted-loadtest-password>",
+        "token": "<redacted-expired-loadtest-jwt>"
+      },
+      {
+        "email": "load-1798558587585-49@example.com",
+        "password": "<redacted-loadtest-password>",
+        "token": "<redacted-expired-loadtest-jwt>"
+      }
+    ],
+    "runId": "1798558587585"
+  },
+  "root_group": {
+    "name": "",
+    "path": "",
+    "id": "d41d8cd98f00b204e9800998ecf8427e",
+    "groups": {},
+    "checks": {
+      "generate returned 202": {
+        "name": "generate returned 202",
+        "path": "::generate returned 202",
+        "id": "2970ef19caeafe00ed993de1851e9cf4",
+        "passes": 50,
+        "fails": 0
+      },
+      "generate returned a job id": {
+        "fails": 0,
+        "name": "generate returned a job id",
+        "path": "::generate returned a job id",
+        "id": "0efa8920fa19e7f0a98a0d82f816d57d",
+        "passes": 50
+      },
+      "job ended succeeded": {
+        "fails": 0,
+        "name": "job ended succeeded",
+        "path": "::job ended succeeded",
+        "id": "9f8824a5fdbea74cd81186d97200ff24",
+        "passes": 50
+      }
+    }
+  }
+}

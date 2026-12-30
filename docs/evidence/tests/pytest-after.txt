@@ -1,0 +1,105 @@
+ Container edxso-postgres-1 Running 
+ Container edxso-redis-1 Running 
+ Container edxso-redis-1 Waiting 
+ Container edxso-postgres-1 Waiting 
+ Container edxso-postgres-1 Healthy 
+ Container edxso-redis-1 Healthy 
+ Container edxso-tests-run-0c4724df3e7a Creating 
+ Container edxso-tests-run-0c4724df3e7a Created 
+============================= test session starts ==============================
+platform linux -- Python 3.12.16, pytest-9.2.0, pluggy-1.7.0
+rootdir: /app
+configfile: pytest.ini
+testpaths: tests
+plugins: anyio-4.16.0
+collected 29 items
+
+tests/test_auth.py ......                                                [ 20%]
+tests/test_credits_and_jobs.py ..........                                [ 55%]
+tests/test_reconciler.py .....                                           [ 72%]
+tests/test_security.py ........                                          [100%]
+
+=============================== warnings summary ===============================
+../usr/local/lib/python3.12/site-packages/fastapi/testclient.py:1
+  /usr/local/lib/python3.12/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+==================================== PASSES ====================================
+____________ test_failed_job_retries_three_times_then_costs_nothing ____________
+----------------------------- Captured stdout call -----------------------------
+{"timestamp":"2026-12-30T11:51:43.325107+00:00","level":"WARNING","logger":"app.worker","message":"job attempt failed","request_id":"req-fail","job_id":"b44522e3-2a93-4fbb-9239-c6cdd5d31d9c","attempt":1,"error":"RuntimeError: simulated generation failure (FAIL_RATE)"}
+{"timestamp":"2026-12-30T11:51:43.410229+00:00","level":"WARNING","logger":"app.worker","message":"job attempt failed","request_id":"req-fail","job_id":"b44522e3-2a93-4fbb-9239-c6cdd5d31d9c","attempt":2,"error":"RuntimeError: simulated generation failure (FAIL_RATE)"}
+{"timestamp":"2026-12-30T11:51:43.453237+00:00","level":"WARNING","logger":"app.worker","message":"job attempt failed","request_id":"req-fail","job_id":"b44522e3-2a93-4fbb-9239-c6cdd5d31d9c","attempt":3,"error":"RuntimeError: simulated generation failure (FAIL_RATE)"}
+------------------------------ Captured log call -------------------------------
+WARNING  app.worker:worker.py:79 job attempt failed
+WARNING  app.worker:worker.py:79 job attempt failed
+WARNING  app.worker:worker.py:79 job attempt failed
+____________________ test_retry_then_success_captures_once _____________________
+----------------------------- Captured stdout call -----------------------------
+{"timestamp":"2026-12-30T11:51:44.296470+00:00","level":"WARNING","logger":"app.worker","message":"job attempt failed","request_id":null,"job_id":"0f4dfb2f-985b-4ebd-93a6-985bb72fdf76","attempt":1,"error":"RuntimeError: simulated generation failure (FAIL_RATE)"}
+------------------------------ Captured log call -------------------------------
+WARNING  app.worker:worker.py:79 job attempt failed
+___________________ test_stale_attempt_cannot_capture_twice ____________________
+----------------------------- Captured stdout call -----------------------------
+{"timestamp":"2026-12-30T11:51:45.488476+00:00","level":"WARNING","logger":"app.credits","message":"stale success ignored","request_id":null,"job_id":"0c1387d0-e226-4d13-b39b-7f6966dfad01","attempt":1}
+------------------------------ Captured log call -------------------------------
+WARNING  app.credits:credits.py:146 stale success ignored
+_______________ test_queued_job_missing_from_redis_is_reenqueued _______________
+----------------------------- Captured stdout call -----------------------------
+{"timestamp":"2026-12-30T11:51:52.919396+00:00","level":"WARNING","logger":"app.reconciler","message":"re-enqueued queued job missing from redis","request_id":null,"job_id":"5c080f14-fb6d-4917-8c0b-afd7050658fb","attempt":1}
+------------------------------ Captured log call -------------------------------
+WARNING  app.reconciler:reconciler.py:94 re-enqueued queued job missing from redis
+_____________________ test_killed_workers_job_is_recovered _____________________
+----------------------------- Captured stdout call -----------------------------
+{"timestamp":"2026-12-30T11:51:53.778888+00:00","level":"WARNING","logger":"app.reconciler","message":"recovered stale running job","request_id":null,"job_id":"722c8b75-71a5-4bde-a8ab-a02c5d01cafd","next_attempt":2}
+------------------------------ Captured log call -------------------------------
+WARNING  app.reconciler:reconciler.py:138 recovered stale running job
+___________ test_stale_job_with_no_attempts_left_fails_and_releases ____________
+----------------------------- Captured stdout call -----------------------------
+{"timestamp":"2026-12-30T11:51:55.574791+00:00","level":"WARNING","logger":"app.reconciler","message":"stale job failed after max attempts","request_id":null,"job_id":"1cad49e7-d03a-4f67-86f3-17ac31f64ac8"}
+------------------------------ Captured log call -------------------------------
+WARNING  app.reconciler:reconciler.py:125 stale job failed after max attempts
+_____ test_generate_rate_limit_returns_429_without_reserving_more_credits ______
+----------------------------- Captured stdout call -----------------------------
+{"timestamp":"2026-12-30T11:52:03.535232+00:00","level":"WARNING","logger":"app.ratelimit","message":"rate limit exceeded","request_id":"4662a03deae84d98b48c137c797c4835","job_id":"722c8b75-71a5-4bde-a8ab-a02c5d01cafd","user_id":"88392437-6ce3-4a54-8496-616db71ba80c","bucket":"generate","limit":20,"count":21}
+------------------------------ Captured log call -------------------------------
+WARNING  app.ratelimit:ratelimit.py:81 rate limit exceeded
+_________________ test_jobs_read_rate_limit_and_page_size_cap __________________
+----------------------------- Captured stdout call -----------------------------
+{"timestamp":"2026-12-30T11:52:04.971843+00:00","level":"WARNING","logger":"app.ratelimit","message":"rate limit exceeded","request_id":"67825add4b044e4a9e8cea1c0b2496ba","job_id":"722c8b75-71a5-4bde-a8ab-a02c5d01cafd","user_id":"7e88ccbf-b3ab-4dce-8974-13216e82a14f","bucket":"jobs_read","limit":3,"count":4}
+{"timestamp":"2026-12-30T11:52:05.001251+00:00","level":"WARNING","logger":"app.ratelimit","message":"rate limit exceeded","request_id":"4483140ba8634abeacf72440fc05f85f","job_id":"722c8b75-71a5-4bde-a8ab-a02c5d01cafd","user_id":"7e88ccbf-b3ab-4dce-8974-13216e82a14f","bucket":"jobs_read","limit":3,"count":5}
+------------------------------ Captured log call -------------------------------
+WARNING  app.ratelimit:ratelimit.py:81 rate limit exceeded
+WARNING  app.ratelimit:ratelimit.py:81 rate limit exceeded
+=========================== short test summary info ============================
+PASSED tests/test_auth.py::test_register_login_me_and_duplicate_email
+PASSED tests/test_auth.py::test_bad_credentials_are_rejected
+PASSED tests/test_auth.py::test_protected_routes_require_valid_token
+PASSED tests/test_auth.py::test_expired_token_is_rejected
+PASSED tests/test_auth.py::test_deleted_user_token_is_rejected
+PASSED tests/test_auth.py::test_metrics_exposes_security_and_http_counters
+PASSED tests/test_credits_and_jobs.py::test_same_idempotency_key_gives_one_job_and_one_charge
+PASSED tests/test_credits_and_jobs.py::test_idempotency_keys_are_scoped_per_user
+PASSED tests/test_credits_and_jobs.py::test_parallel_requests_cannot_overspend
+PASSED tests/test_credits_and_jobs.py::test_failed_job_retries_three_times_then_costs_nothing
+PASSED tests/test_credits_and_jobs.py::test_retry_then_success_captures_once
+PASSED tests/test_credits_and_jobs.py::test_stale_attempt_cannot_capture_twice
+PASSED tests/test_credits_and_jobs.py::test_insufficient_credits_is_rejected_without_side_effects
+PASSED tests/test_credits_and_jobs.py::test_generate_requires_non_blank_idempotency_key
+PASSED tests/test_credits_and_jobs.py::test_owner_or_admin_can_read_job_others_get_404
+PASSED tests/test_credits_and_jobs.py::test_job_listing_and_request_id_propagation
+PASSED tests/test_reconciler.py::test_queued_job_present_in_redis_is_not_duplicated
+PASSED tests/test_reconciler.py::test_queued_job_missing_from_redis_is_reenqueued
+PASSED tests/test_reconciler.py::test_killed_workers_job_is_recovered
+PASSED tests/test_reconciler.py::test_running_job_with_fresh_heartbeat_is_left_alone
+PASSED tests/test_reconciler.py::test_stale_job_with_no_attempts_left_fails_and_releases
+PASSED tests/test_security.py::test_rls_hides_other_users_rows_even_without_app_filter
+PASSED tests/test_security.py::test_rls_admin_policy_allows_reading_any_job
+PASSED tests/test_security.py::test_api_role_has_no_admin_or_ddl_privileges
+PASSED tests/test_security.py::test_worker_role_cannot_read_users
+PASSED tests/test_security.py::test_exporter_role_is_read_only_on_jobs
+PASSED tests/test_security.py::test_generate_rate_limit_returns_429_without_reserving_more_credits
+PASSED tests/test_security.py::test_jobs_read_rate_limit_and_page_size_cap
+PASSED tests/test_security.py::test_api_security_headers
+======================== 29 passed, 1 warning in 34.32s ========================

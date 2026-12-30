@@ -1,0 +1,64 @@
+{
+  "api_db_identity": {
+    "rolbypassrls": false,
+    "rolcreatedb": false,
+    "rolcreaterole": false,
+    "role": "edxso_api",
+    "rolsuper": false
+  },
+  "api_role_least_privilege": true,
+  "http": {
+    "user_b_lists_job_a_in_own_jobs": false,
+    "user_b_lists_job_a_status": 200,
+    "user_b_reads_job_a_body": {
+      "detail": "Job not found"
+    },
+    "user_b_reads_job_a_status": 404
+  },
+  "job_visibility": {
+    "raw_api_pool_total_jobs": 0,
+    "raw_api_pool_without_user_context_for_job_a": 0,
+    "user_a_context_for_job_a": 1,
+    "user_b_context_for_job_a": 0,
+    "user_b_context_ledger_rows_for_job_a": 0,
+    "user_b_context_total_jobs": 0,
+    "user_b_context_total_users": 1,
+    "user_b_context_total_wallets": 1
+  },
+  "rls": {
+    "credit_ledger": {
+      "enabled": true,
+      "forced": true
+    },
+    "jobs": {
+      "enabled": true,
+      "forced": true
+    },
+    "users": {
+      "enabled": true,
+      "forced": true
+    },
+    "wallets": {
+      "enabled": true,
+      "forced": true
+    }
+  },
+  "rls_enforced": true,
+  "roles": [
+    {
+      "rolbypassrls": false,
+      "rolname": "edxso_api",
+      "rolsuper": false
+    },
+    {
+      "rolbypassrls": false,
+      "rolname": "edxso_exporter",
+      "rolsuper": false
+    },
+    {
+      "rolbypassrls": false,
+      "rolname": "edxso_worker",
+      "rolsuper": false
+    }
+  ]
+}

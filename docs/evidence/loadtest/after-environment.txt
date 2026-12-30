@@ -1,0 +1,17 @@
+label=after
+utc_started=2026-12-29T15:35:56Z
+users=50
+workers=25
+k6_version=k6.exe v2.4.0 (commit/dd9395906d, go1.26.11, windows/amd64)
+docker_version=29.9.2
+compose_version=Docker Compose version v5.6.1
+cpu=AMD Ryzen 5 PRO 3500U w/ Radeon Vega Mobile Gfx cores=4 threads=8
+ram_gb=13.9
+os=Microsoft Windows 11 Pro 10.0.26100
+docker_cpus=8 docker_mem_bytes=7211745280
+work_seconds=30-90
+# The run wrapper was interrupted right after k6 exited (accidental re-run while
+# restoring the stack); the finish time below is the timestamp on the final
+# line of after-k6-output.txt (2026-12-29T21:09:28+05:30 = 15:39:28Z).
+utc_finished=2026-12-29T15:39:28Z
+wall_seconds=212
