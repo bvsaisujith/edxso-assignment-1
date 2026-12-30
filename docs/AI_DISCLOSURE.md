@@ -40,10 +40,11 @@ submission checklist requires.
 - **Designed the fictional postmortem** (incident numbers, timeline, refund
   table) and reviewed it for the brief's constraints; it is clearly marked
   fictional.
-- **Cloudflare account work** (tunnel creation, token, WAF rule, and the
-  pending rate-limit rule / security-event screenshots) is done by me in the
-  Cloudflare dashboard; the AI only wrote the step-by-step runbook. The tunnel
-  token was never shared with the AI or written to any tracked file.
+- **Cloudflare account work** (tunnel creation, token, WAF rule, rate-limit
+  rule, and the Security Events screenshots) is done by me in the Cloudflare
+  dashboard; the AI only wrote the step-by-step runbook and ran HTTP probes
+  against my hostname to verify the rules took effect. The tunnel token was
+  never shared with the AI or written to any tracked file.
 - **GitHub work:** I created the repository and ran `gh auth login` myself.
   Local git commits, pushing the task branches and opening the pull request
   were executed by the AI through that already-authenticated session under my

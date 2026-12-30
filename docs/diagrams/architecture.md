@@ -11,7 +11,7 @@ flowchart LR
     end
 
     subgraph EdgeCloud["Cloudflare (free plan, external)"]
-        WAF["WAF managed rules<br/>+ custom scanner-block rule<br/>(edge rate-limit rule pending, F-05)"]
+        WAF["WAF managed rules<br/>+ custom scanner-block rule<br/>+ edge rate-limit rule on /api/"]
         Tunnel["Cloudflare Tunnel<br/>edxso-1.thedeploymentlab.app"]
         WAF --> Tunnel
     end

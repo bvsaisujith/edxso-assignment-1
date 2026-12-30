@@ -34,7 +34,7 @@ secrets or personal data are committed; `.env` is ignored.
 
 ```mermaid
 flowchart LR
-    B[Browser] -->|HTTPS| CF[Cloudflare<br/>WAF rules; edge rate-limit pending F-05]
+    B[Browser] -->|HTTPS| CF[Cloudflare<br/>WAF rules + edge rate-limit rule]
     CF -->|Tunnel| CFD[cloudflared]
     CFD --> W[web: nginx<br/>static UI + /api proxy]
     W --> A[api: FastAPI<br/>edxso_api role, RLS]
@@ -235,7 +235,7 @@ webhook payloads, dashboard/Alertmanager/chat screenshots, timeline):
 | Frontend | Relative `/api` only, strict CSP, no inline script, bundle guard in CI/smoke | `scripts/bundle_guard.py`, `tests/smoke.py`, `docs/evidence/scans/bundle-guard.txt` |
 | Auth | Argon2 hashes, HS256 JWT 15 min, issuer check, role read from DB each request, 404 for foreign jobs | `tests/test_auth.py`, `tests/test_credits_and_jobs.py` |
 | Database | `edxso_api` non-owner `NOBYPASSRLS`, FORCE RLS on all tables, `edxso_worker` cannot read `users`, `edxso_exporter` SELECT-only on `jobs` | `app/migrations/002_rls.sql`, `docs/evidence/security/` |
-| Edge | Cloudflare Tunnel (live at `https://edxso-1.thedeploymentlab.app`) + free managed rules + one custom WAF rule verified (403 on sqlmap); free edge rate-limiting rule is **pending dashboard verification** (finding F-05) | [docs/runbooks/cloudflare.md](docs/runbooks/cloudflare.md), `docs/evidence/cloudflare/`, [docs/security.md](docs/security.md) |
+| Edge | Cloudflare Tunnel (live at `https://edxso-1.thedeploymentlab.app`) + free managed rules + one custom WAF rule verified (403 on sqlmap) + one free edge rate-limiting rule on `/api/` verified (429 from Cloudflare with `Retry-After: 10`, error code 1015) | [docs/runbooks/cloudflare.md](docs/runbooks/cloudflare.md), `docs/evidence/cloudflare/`, [docs/security.md](docs/security.md) |
 | Scraping | Per-user Redis limits (429 + `Retry-After`), page size capped at 50, alerts | `tests/scraping/`, `docs/evidence/scraping/` |
 | Files | Not applicable: the app has no file upload/storage feature | Recorded under known limitations |
 | CI gates | pytest, gitleaks, pip-audit, Trivy, bundle guard | `.github/workflows/ci.yml`, `docs/evidence/scans/` |
@@ -245,14 +245,17 @@ Full details, attack-surface map, findings register and known limitations:
 
 ## Known limitations
 
-- **Cloudflare edge rate-limit rule and dashboard screenshots are pending
-  user dashboard action.** The tunnel (`edxso-1` →
-  `https://edxso-1.thedeploymentlab.app`) and custom WAF rule are live and
-  verified; a burst test did not observe a Cloudflare 429, so the free
-  rate-limiting rule is tracked as open finding **F-05** in
-  [docs/security.md](docs/security.md). The app-level per-user Redis limiter is
-  implemented and tested. Steps and evidence placeholders are in
-  [docs/runbooks/cloudflare.md](docs/runbooks/cloudflare.md).
+- **Cloudflare dashboard screenshots are still pending user action.** The
+  tunnel (`edxso-1` → `https://edxso-1.thedeploymentlab.app`), custom WAF rule
+  and free edge rate-limiting rule (`edxso-api-rate-limit`, 80 requests/10 s
+  per IP on `/api/`) are live and verified by HTTP responses: sqlmap UA → 403
+  error 1010, and a 240-request burst → 124 × 401 + 116 × 429 from Cloudflare
+  with `Retry-After: 10` (evidence in `docs/evidence/cloudflare/`). The
+  Cloudflare Security Events screenshots could not be exported automatically
+  because the local Wrangler OAuth token lacks zone analytics/WAF API scope
+  (`403`); they are to be saved manually as described in
+  [docs/runbooks/cloudflare.md](docs/runbooks/cloudflare.md). The app-level
+  per-user Redis limiter is implemented and tested separately.
 - **No file storage feature.** The brief's "Files" control row is skipped.
 - **Secrets live in a local `.env`**, not a secret manager. `.env` is ignored;
   `.env.example` has placeholders only.

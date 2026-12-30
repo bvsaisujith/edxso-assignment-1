@@ -130,6 +130,14 @@ Goal: coarse protection at the edge, before the app's per-user limiter.
    `edxso-api-rate-limit`; screenshot to
    `docs/evidence/cloudflare/rate-limit-block.png`.
 
+Verified active on 2026-12-30: a 240-request burst (40 workers) returned
+`124 × 401` and `116 × 429`; a 160-request probe returned `84 × 401` and
+`76 × 429`. The first 429 had `server: cloudflare`, `Retry-After: 10`,
+`content-type: text/html`, and Cloudflare's error 1015 block page
+(`docs/evidence/cloudflare/rate-limit-burst.txt`,
+`docs/evidence/cloudflare/rate-limit-429-response.txt`). The dashboard Security
+Events screenshot can be added separately by the zone admin.
+
 The edge rule is IP-based and shared across users behind the same NAT, and it
 cannot stop a logged-in user collecting slowly. The per-user Redis limiter in
 the API (`20/min` generate, `150/min` reads, `120/min` `/api/me`, page size

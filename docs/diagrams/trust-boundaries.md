@@ -11,7 +11,7 @@ flowchart TB
     end
 
     subgraph Z1["Zone 1 — Cloudflare edge (managed, free plan)"]
-        CFW["WAF managed rules + custom WAF rule<br/>edge rate-limit rule pending (F-05)<br/>TLS termination, DDoS"]
+        CFW["WAF managed rules + custom WAF rule<br/>edge rate-limit rule on /api/<br/>TLS termination, DDoS"]
     end
 
     subgraph Z2["Zone 2 — Docker edge network (reachable only from cloudflared / loopback)"]
@@ -46,7 +46,7 @@ flowchart TB
 
 | Boundary | Who crosses it | Controls | Evidence |
 | --- | --- | --- | --- |
-| **TB1** Internet → Cloudflare | Anyone on the internet | TLS; free managed WAF ruleset; one custom WAF rule (verified 403 on sqlmap); edge rate-limiting rule on `/api/` is **pending dashboard setup (F-05)**; Cloudflare hides origin IP (no inbound port on host) | `docs/evidence/cloudflare/waf-block-response.txt`, `docs/security.md` F-05 |
+| **TB1** Internet → Cloudflare | Anyone on the internet | TLS; free managed WAF ruleset; one custom WAF rule (verified 403 on sqlmap); one free edge rate-limiting rule on `/api/` (80 req/10 s per IP, block 10 s; verified Cloudflare 429 with `Retry-After: 10`, error code 1015); Cloudflare hides origin IP (no inbound port on host) | `docs/evidence/cloudflare/waf-block-response.txt`, `docs/evidence/cloudflare/rate-limit-burst.txt`, `docs/evidence/cloudflare/rate-limit-429-response.txt`, `docs/security.md` F-05 |
 | **TB2** Cloudflare → `cloudflared` → nginx | Only the tunnel | Outbound-only `cloudflared`; no public port; nginx publishes only `127.0.0.1:18080`; nginx strips `/metrics` (404); static-only UI with strict CSP and no inline script | `docker compose ps` ports; `curl` port checks in `docs/security.md` |
 | **TB3** nginx → FastAPI | `/api/` and health only | `/api/` proxied to `http://api:8000`; API itself requires JWT on every `/api/*` route except register/login; security headers; `Cache-Control: no-store` on `/api/`; request-id propagation | `tests/test_auth.py`, `tests/test_security.py` |
 | **TB4** API/worker → Postgres | App roles | `edxso_api` is non-owner, `NOBYPASSRLS`, RLS forced on all four tables; `edxso_worker` has no users-table privileges; `edxso_exporter` is SELECT-only on `jobs`; owner role `edxso` only used by migrations/admin bootstrap | `docs/evidence/security/*-db-access.json`; `tests/test_security.py` |
@@ -59,10 +59,11 @@ flowchart TB
 - **JWT signing secret** lives only in the ignored `.env`; tokens expire after 15
   minutes; the role is re-read from Postgres on every request, so a demoted admin
   loses access immediately even with an unexpired token.
-- **Login and register are not per-user rate limited** (there is no user id yet).
-  Brute force is detected by the `RepeatedAuthFailures` alert (more than 20
-  failures in 5 minutes) and should be blocked at Cloudflare; this is recorded as
-  a known limitation.
+- **Login and register are not per-user rate limited in-app** (there is no user
+  id yet). They are covered by the edge rate-limit rule on `/api/` (coarse
+  per-IP 80 req/10 s) and brute force is detected by the `RepeatedAuthFailures`
+  alert (more than 20 failures in 5 minutes); this is recorded as a known
+  limitation.
 - **API role can update its own wallet row** through the tables it needs for
   reserve/capture. This is bounded by RLS to the caller's own wallet and by
   parameterised SQL in the application; no SQL injection sink is known.
