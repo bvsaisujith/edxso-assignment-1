@@ -78,6 +78,9 @@ submission checklist requires.
   Cloudflare Security Analytics showed `Custom rule requests 0` and `Browser
   integrity check 5`, so the docs were corrected, the browser-check attribution
   recorded, and the missing custom rule added as open finding F-06. I then
-  added the custom WAF rule in the Cloudflare dashboard; the AI retested it
-  (normal-UA `../` traversal query and scanner UAs → Cloudflare 403, plain API
-  → 401, `/healthz` → 200) and closed F-06 with the response evidence.
+  added the custom WAF rule in the Cloudflare dashboard and captured its
+  Security Events screenshot (IP column hidden in logs settings); the AI
+  retested it (normal-UA `../` traversal query and scanner UAs → Cloudflare 403,
+  plain API → 401, `/healthz` → 200), documented the dashboard event
+  (`waf-block.png`, Rule ID `b9f66a1d379a46f0bf2309f47f3482ad`), and closed
+  F-06 with the response and dashboard evidence.

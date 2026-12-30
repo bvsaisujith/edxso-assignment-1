@@ -245,8 +245,8 @@ Full details, attack-surface map, findings register and known limitations:
 
 ## Known limitations
 
-- **Cloudflare custom-rule dashboard screenshot is optional/pending.** The
-  tunnel (`edxso-1` → `https://edxso-1.thedeploymentlab.app`), free managed
+- **Cloudflare edge rules are observed through manual dashboard screenshots.**
+  The tunnel (`edxso-1` → `https://edxso-1.thedeploymentlab.app`), free managed
   protections, custom WAF rule (`edxso-block-api-scanners`) and free edge
   rate-limiting rule (`edxso-api-rate-limit`, 80 requests/10 s per IP on
   `/api/`) are live and verified by HTTP responses and Cloudflare Security
@@ -257,15 +257,17 @@ Full details, attack-surface map, findings register and known limitations:
   adding the custom rule (2026-12-30T12:49:41Z retest,
   `custom-waf-rule-response.txt`): normal UA `/api/jobs` and `?q=hello` → 401,
   sqlmap UA → 403, normal UA `/api/jobs?file=../../etc/passwd` → 403, Nikto
-  UA → 403, `/healthz` → 200. The rate-limit screenshot (`rate-limit-block.png`)
-  and Security Analytics screenshots (`security-analytics-*.png`) are saved
-  with client IPs redacted; a post-rule dashboard event screenshot
-  (`waf-block.png`) can still be added manually because the Wrangler OAuth
-  token lacks WAF API scope (`403`). Caveats: literal `../` and `union select`
-  checks do not match URL-encoded slashes/spaces (`?q=..%2Fetc%2Fpasswd` → 401);
-  scanner UAs and literal traversal are blocked at the edge and app
-  validation/parameterised SQL covers encoded payloads. The app-level per-user
-  Redis limiter is implemented and tested separately.
+  UA → 403, `/healthz` → 200. The rate-limit screenshot (`rate-limit-block.png`),
+  post-rule WAF screenshot (`waf-block.png`: Rule ID
+  `b9f66a1d379a46f0bf2309f47f3482ad`, Service Custom rules, Action Block,
+  18:17:39/18:19:43 IST) and Security Analytics screenshots
+  (`security-analytics-*.png`) are saved with client IPs redacted/hidden.
+  Dashboard exports are manual because the Wrangler OAuth token lacks WAF API
+  scope (`403`). Caveats: literal `../` and `union select` checks do not match
+  URL-encoded slashes/spaces (`?q=..%2Fetc%2Fpasswd` → 401); scanner UAs and
+  literal traversal are blocked at the edge and app validation/parameterised
+  SQL covers encoded payloads. The app-level per-user Redis limiter is
+  implemented and tested separately.
 - **No file storage feature.** The brief's "Files" control row is skipped.
 - **Secrets live in a local `.env`**, not a secret manager. `.env` is ignored;
   `.env.example` has placeholders only.

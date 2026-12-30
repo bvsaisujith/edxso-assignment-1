@@ -81,8 +81,10 @@ Nginx.
 > (`docs/evidence/cloudflare/custom-waf-rule-response.txt`). Earlier Security
 > Analytics screenshots (`Custom rules 0`, `Browser integrity check 5`,
 > `Rate limiting rules 250`) predate the rule; after adding it the
-> `Custom rules` count should increment in Analytics → Events (post-rule
-> screenshot pending manual capture: `docs/evidence/cloudflare/waf-block.png`).
+> `Custom rules` count incremented — the post-rule Security Events screenshot
+> is saved as `docs/evidence/cloudflare/waf-block.png` (Rule ID
+> `b9f66a1d379a46f0bf2309f47f3482ad`, Service **Custom rules**, Action
+> **Block**, five events at 18:17:39/18:19:43 IST, IP column hidden).
 
 1. Zone `thedeploymentlab.app` → **Security → WAF → Custom rules → Create rule**
    (in the current dashboard you can also click **+ Create security rule** on
@@ -114,9 +116,12 @@ Nginx.
    Analytics → Events page). To find its events, open **Analytics → Events →
    Security Events** (the view used for `rate-limit-block.png`), clear the
    `Rule ID` filter, click **Filter** and choose Service = custom rules
-   (or Action taken = Block), and look for the 403 at ~12:15 UTC /
-   17:45 IST. Screenshot the blocked request to
-   `docs/evidence/cloudflare/waf-block.png`.
+   (or Action taken = Block), and look for the blocked events. The saved
+   example for rule `edxso-block-api-scanners` is
+   `docs/evidence/cloudflare/waf-block.png` (Rule ID
+   `b9f66a1d379a46f0bf2309f47f3482ad`, Action **Block**, Service
+   **Custom rules**, 18:17:39/18:19:43 IST on 2026-12-30; hide the client IP
+   column before capturing).
 
 ## 3. One rate-limiting rule (free plan)
 
