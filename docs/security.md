@@ -85,6 +85,17 @@ Host listener checks confirmed only loopback listeners on 3000, 9000, 9090,
 9091, 9093, 9100 and 18080; 5432, 6379 and 8000 are not listening on the host
 and `GET http://127.0.0.1:18080/metrics` returns 404 from nginx.
 
+### Visual security assessment (attack-surface map, risk heatmap and retest evidence)
+
+![Security assessment: attack surface, risk heatmap and before/after evidence](diagrams/security-assessment.png)
+
+The visual links each asset group to its threats, controls, evidence and residual
+risk, and shows the findings risk heatmap plus before/after retests for F-01, F-02,
+F-05 and F-06. See
+[`docs/diagrams/security-assessment.md`](diagrams/security-assessment.md) for the
+reading guide; the editable source is
+[`docs/diagrams/security-assessment.html`](diagrams/security-assessment.html).
+
 ## 2. Controls and test results by area
 
 ### 2.1 Frontend bundle and network capture
@@ -248,7 +259,7 @@ evidence in [`alert-demo/`](evidence/alert-demo/). Alert triage steps are in
   validation/parameterised SQL. Scanner UAs and literal `../` traversal are
   blocked at the edge. The post-rule **Security Events** screenshot is saved as
   [`cloudflare/waf-block.png`](evidence/cloudflare/waf-block.png): Rule ID
-  `b9f66a1d379a46f0bf2309f47f3482ad`, Service **Custom rules**, Action
+  `b9f66a1d379a46f0bf2309f67f3482ad`, Service **Custom rules**, Action
   **Block**, five sampled events at 18:17:39 and 18:19:43 IST
   (12:47:39/12:49:43 UTC, matching the retest requests above); the client IP
   column is hidden in the Cloudflare logs settings for the capture.
@@ -289,7 +300,7 @@ evidence in [`alert-demo/`](evidence/alert-demo/). Alert triage steps are in
   (`custom-waf-rule-response.txt`, 403 on scanner UAs and normal-UA traversal)
   and by the post-rule Security Events screenshot
   [`cloudflare/waf-block.png`](evidence/cloudflare/waf-block.png) (Rule ID
-  `b9f66a1d379a46f0bf2309f47f3482ad`, Service **Custom rules**, Action
+  `b9f66a1d379a46f0bf2309f67f3482ad`, Service **Custom rules**, Action
   **Block**, 18:17:39/18:19:43 IST; IP column hidden in dashboard settings).
   Dashboard exports remain manual because the Wrangler OAuth token lacks zone
   analytics/WAF API scope (`403 Forbidden` on the zones API).
@@ -346,7 +357,7 @@ owner and retest.
 | **F-03** | **Medium** | Web container image / release pipeline | `scans/trivy-gate.txt` (blocked run then PASS), `scans/trivy-web.json`, `scans/trivy-app.json` | Trivy gate **BLOCKED** the first hardened web image (`nginx:1.27-alpine`) on 3 fixable critical vulnerabilities: CVE-2026-111497 (`brotli-libs 1.1.0-r2`, fixed `1.1.1-r0`), CVE-2026-31789 (`libcrypto3` and `libssl3 3.3.3-r0`, fixed `3.3.7-r0`). Shipping it would have released a known-critical image. | Upgraded `web/Dockerfile` to `nginx:1.31-alpine`; rebuilt/redeployed as tag `4274ff2b7cb4`; re-scanned app+web images. Commit `4274ff2b7`. | Platform/AppSec (candidate) | **Fixed** — `scripts/trivy_gate.py` PASS: 0 fixable critical across `edxso-app:4274ff2b7cb4` and `edxso-web:4274ff2b7cb4` (274 warnings, all high/medium/low or unfixable per policy, listed in `trivy-gate.txt`). |
 | **F-04** | **High** (operational) | Public deployment / release process | `security/deployment-drift.txt`, `scraping/before.json`, container image inspection | A bare `docker compose --profile tunnel up -d cloudflared` without `IMAGE_TAG` recreated api/web from the stale local `:dev` image after the first hardened deploy, so the public hostname served pre-hardening code (no rate limit, API as superuser owner) until detected during evidence capture. | Standardized on `ENABLE_TUNNEL=true bash infra/deploy.sh` (exports `IMAGE_TAG` and includes tunnel profile); updated `docs/runbooks/cloudflare.md` with an explicit warning and `--no-deps` + `IMAGE_TAG=$(cat infra/.deploy/current_tag)` for tunnel-only restarts; added image-tag verification to deploy checks. | Platform/AppSec (candidate) | **Fixed** — final deploy tag `4274ff2b7cb4`: verified `edxso-api-1`, `edxso-web-1`, `edxso-worker-1`, `edxso-reconciler-1`, `edxso-exporter-1`, `edxso-synthetic-1` all use `:<tag>`; after scrape `defended=true`; after DB probe `edxso_api`/`rls_enforced=true`; public `/healthz` 200. |
 | **F-05** | **Medium** | Cloudflare edge | Before: `cloudflare/rate-limit-burst-before.txt` (240/240 HTTP 401, no 429); after: `cloudflare/rate-limit-burst.txt` (retest), `cloudflare/rate-limit-429-response.txt`, `cloudflare/rate-limit-block.png`, `cloudflare/security-analytics-*.png`; `cloudflare/waf-block-response.txt` (403 error 1010, attributed to Browser Integrity Check — see F-06) | The free Cloudflare rate-limit rule on `/api/` was not configured, so an unauthenticated or multi-account attacker could send high request volume against login/register/API (login/register have no per-user app limiter). | Added the single free rate-limiting rule `edxso-api-rate-limit` in the Cloudflare dashboard: match `starts_with(http.request.uri.path, "/api/")`, 80 requests / 10 s per IP, block 10 s. | User/Cloudflare admin + candidate | **Fixed** — retest burst (240 requests / 40 workers, 2026-12-30T11:59:21Z–11:59:30Z): 124 × 401 + **116 × 429**; probe (160 requests / 40 workers, 12:01:56Z–12:02:02Z): 84 × 401 + **76 × 429**; first 429 from `server: cloudflare`, `Retry-After: 10`, error code 1015. Scanner sqlmap block (403 error 1010) verified and attributed to Browser Integrity Check (F-06). Dashboard Security Events screenshot of the rate-limit blocks saved as `cloudflare/rate-limit-block.png` (Rule ID `aabf58ed1f4e4fd1af70bf250f209c81`, Action Block, Service Rate limiting rules, 17:32 IST; source IP column redacted); Security Analytics screenshots show 255 mitigated = 250 rate limiting + 5 Browser Integrity Check, top path `/api/jobs` (client IPs redacted). |
-| **F-06** | **Low** | Cloudflare edge / WAF custom rule | Before: `cloudflare/security-analytics-overview.png` / `security-analytics-products.png` (`Custom rule requests 0`, `Managed rule requests 0`, `Rate limiting requests 250`, `Browser integrity check 5`), `waf-block-response.txt`; after: `cloudflare/custom-waf-rule-response.txt` | The brief asks for one custom WAF rule plus one rate-limiting rule. Analytics showed the earlier sqlmap 403s were blocked by the default Browser Integrity Check, not a custom rule; an explicit rule blocking scanner user agents and traversal patterns on `/api/` was missing. Residual impact was limited because the edge rate-limit rule blocks bursts (250 blocks) and the app validates input and enforces auth/RLS. | Added one free custom WAF rule `edxso-block-api-scanners` in Cloudflare **Security → WAF → Custom rules** (or the **+ Create security rule** button on Analytics → Events): match `/api/` with scanner user agents (`sqlmap`, `nikto`, `nmap`, `masscan`) or query/path traversal / `union select` patterns, action **Block**. | User/Cloudflare admin + candidate | **Fixed** — after the rule was added, retest 2026-12-30T12:49:41Z (`custom-waf-rule-response.txt`): normal UA `GET /api/jobs` and `?q=hello` → app `401`; **normal UA `GET /api/jobs?file=../../etc/passwd` → Cloudflare `403`**; sqlmap UA → `403`; Nikto UA → `403`; `/healthz` → `200`; encoded `?q=..%2Fetc%2Fpasswd` → `401`. Caveats: literal `../`/`union select` checks do not match URL-encoded `%2F`/`%20`/`+` (app validation/parameterised SQL covers that case). Post-rule Security Events screenshot `cloudflare/waf-block.png`: Rule ID `b9f66a1d379a46f0bf2309f47f3482ad`, Service **Custom rules**, Action **Block**, five events at 18:17:39/18:19:43 IST (IP column hidden). |
+| **F-06** | **Low** | Cloudflare edge / WAF custom rule | Before: `cloudflare/security-analytics-overview.png` / `security-analytics-products.png` (`Custom rule requests 0`, `Managed rule requests 0`, `Rate limiting requests 250`, `Browser integrity check 5`), `waf-block-response.txt`; after: `cloudflare/custom-waf-rule-response.txt` | The brief asks for one custom WAF rule plus one rate-limiting rule. Analytics showed the earlier sqlmap 403s were blocked by the default Browser Integrity Check, not a custom rule; an explicit rule blocking scanner user agents and traversal patterns on `/api/` was missing. Residual impact was limited because the edge rate-limit rule blocks bursts (250 blocks) and the app validates input and enforces auth/RLS. | Added one free custom WAF rule `edxso-block-api-scanners` in Cloudflare **Security → WAF → Custom rules** (or the **+ Create security rule** button on Analytics → Events): match `/api/` with scanner user agents (`sqlmap`, `nikto`, `nmap`, `masscan`) or query/path traversal / `union select` patterns, action **Block**. | User/Cloudflare admin + candidate | **Fixed** — after the rule was added, retest 2026-12-30T12:49:41Z (`custom-waf-rule-response.txt`): normal UA `GET /api/jobs` and `?q=hello` → app `401`; **normal UA `GET /api/jobs?file=../../etc/passwd` → Cloudflare `403`**; sqlmap UA → `403`; Nikto UA → `403`; `/healthz` → `200`; encoded `?q=..%2Fetc%2Fpasswd` → `401`. Caveats: literal `../`/`union select` checks do not match URL-encoded `%2F`/`%20`/`+` (app validation/parameterised SQL covers that case). Post-rule Security Events screenshot `cloudflare/waf-block.png`: Rule ID `b9f66a1d379a46f0bf2309f67f3482ad`, Service **Custom rules**, Action **Block**, five events at 18:17:39/18:19:43 IST (IP column hidden). |
 
 Notes on F-01/F-02/F-04: the before probe for F-01 was captured while the
 hardened migration was already applied to the database but the baseline image
@@ -403,7 +414,7 @@ directly.
       (`docs/evidence/cloudflare/custom-waf-rule-response.txt`). Post-rule
       Security Events screenshot saved as
       `docs/evidence/cloudflare/waf-block.png` (Rule ID
-      `b9f66a1d379a46f0bf2309f47f3482ad`, Service Custom rules, Action Block,
+      `b9f66a1d379a46f0bf2309f67f3482ad`, Service Custom rules, Action Block,
       18:17:39/18:19:43 IST; IP column hidden).
 - [x] Cloudflare free edge rate-limit rule verified active (F-05 fixed):
       burst returned 116 × 429 of 240, 429 headers/body saved.

@@ -22,7 +22,8 @@ secrets or personal data are committed; `.env` is ignored.
 | [docs/diagrams/trust-boundaries.md](docs/diagrams/trust-boundaries.md) | Trust-boundary diagram, boundary controls, trust assumptions |
 | [docs/load-test.md](docs/load-test.md) | k6 load test: 50 VUs with 2 workers vs 25 workers, measured numbers |
 | [docs/security.md](docs/security.md) | Attack-surface map, controls, test method/results, findings register, residual risk |
-| [docs/postmortem.md](docs/postmortem.md) | Fictional incident postmortem (localhost frontend, 3 h 50 min, 312 failures/327 deductions) |
+| [docs/postmortem.md](docs/postmortem.md) | Fictional incident postmortem (Friday IST timeline, localhost frontend, 3 h 50 min, 312 failed generations, proposed refund plan) |
+| [docs/diagrams/security-assessment.md](docs/diagrams/security-assessment.md) | Visual security assessment: attack-surface map, risk heatmap and before/after evidence |
 | [docs/runbooks/setup.md](docs/runbooks/setup.md) | Fresh-clone setup, configuration reference, troubleshooting |
 | [docs/runbooks/deploy-rollback.md](docs/runbooks/deploy-rollback.md) | Tagged deploys, smoke tests, automatic and manual rollback |
 | [docs/runbooks/incident-response.md](docs/runbooks/incident-response.md) | Every alert's triage, containment, evidence, remediation, recovery, communication |
@@ -55,7 +56,8 @@ flowchart LR
 ```
 
 Full diagrams: [architecture](docs/diagrams/architecture.md) ·
-[trust boundaries](docs/diagrams/trust-boundaries.md).
+[trust boundaries](docs/diagrams/trust-boundaries.md) ·
+[security assessment visual](docs/diagrams/security-assessment.md).
 
 ## Quick start (fresh clone)
 
@@ -259,7 +261,7 @@ Full details, attack-surface map, findings register and known limitations:
   sqlmap UA → 403, normal UA `/api/jobs?file=../../etc/passwd` → 403, Nikto
   UA → 403, `/healthz` → 200. The rate-limit screenshot (`rate-limit-block.png`),
   post-rule WAF screenshot (`waf-block.png`: Rule ID
-  `b9f66a1d379a46f0bf2309f47f3482ad`, Service Custom rules, Action Block,
+  `b9f66a1d379a46f0bf2309f67f3482ad`, Service Custom rules, Action Block,
   18:17:39/18:19:43 IST) and Security Analytics screenshots
   (`security-analytics-*.png`) are saved with client IPs redacted/hidden.
   Dashboard exports are manual because the Wrangler OAuth token lacks WAF API

@@ -83,7 +83,7 @@ Nginx.
 > `Rate limiting rules 250`) predate the rule; after adding it the
 > `Custom rules` count incremented — the post-rule Security Events screenshot
 > is saved as `docs/evidence/cloudflare/waf-block.png` (Rule ID
-> `b9f66a1d379a46f0bf2309f47f3482ad`, Service **Custom rules**, Action
+> `b9f66a1d379a46f0bf2309f67f3482ad`, Service **Custom rules**, Action
 > **Block**, five events at 18:17:39/18:19:43 IST, IP column hidden).
 
 1. Zone `thedeploymentlab.app` → **Security → WAF → Custom rules → Create rule**
@@ -119,7 +119,7 @@ Nginx.
    (or Action taken = Block), and look for the blocked events. The saved
    example for rule `edxso-block-api-scanners` is
    `docs/evidence/cloudflare/waf-block.png` (Rule ID
-   `b9f66a1d379a46f0bf2309f47f3482ad`, Action **Block**, Service
+   `b9f66a1d379a46f0bf2309f67f3482ad`, Action **Block**, Service
    **Custom rules**, 18:17:39/18:19:43 IST on 2026-12-30; hide the client IP
    column before capturing).
 
