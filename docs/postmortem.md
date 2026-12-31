@@ -1,180 +1,189 @@
 # Postmortem: "Generate" broken in production for 3 h 50 min (fictional incident)
 
 > **Fictional incident.** This postmortem is a written exercise for the EDXSO
-> DevOps/Security Intern Assignment. The production system, the people, the event
-> numbers and the user data described here are fictional. No real users were affected.
-> The remediation actions map to the controls built in this repository.
+> DevOps/Security Intern Assignment. The production system, people, dates, event
+> numbers and user data described here are fictional. No real users were affected.
+> The timeline and the 312 failed generations come from the assignment brief. Items
+> that are not in the brief are explicitly labelled **assumption** or **proposed**.
 
 | | |
 | --- | --- |
-| **Date** | Tuesday, 15 December 2026 (fictional) |
-| **Duration** | 10:20–14:10 UTC (15:50–19:40 IST) — 3 h 50 min |
-| **Severity** | SEV-1: core Generate action broken for all users; 327 credit deductions affected |
-| **Authors** | On-call DevOps intern, backend lead, support lead |
-| **Status** | Resolved; action items tracked below |
-| **Detection** | User complaint at 12:40 UTC, 2 h 20 min after the break |
-| **Affected** | All signed-in users who clicked "Generate" between 10:05 and 14:10 UTC |
+| **Date** | Friday, 18 December 2026 (fictional; times are IST) |
+| **Duration** | 10:20–14:10 IST — 3 h 50 min |
+| **Severity** | SEV-1: core Generate Video action broken for all signed-in users |
+| **Authors** | On-call DevOps intern, backend lead, support lead (fictional roles) |
+| **Status** | Service restored manually at 14:10 IST; credit reconciliation and refunds are **proposed, not yet completed** |
+| **Detection** | First customer complaint at 12:40 IST, 2 h 20 min after failures began |
+| **Affected** | All signed-in users who clicked Generate Video between 10:20 and 14:10 IST; 312 failed generations (per the brief) |
 
 ## Summary
 
-At 10:05 UTC a manual production deployment shipped a new frontend build. The build had
-been produced with the API base URL set to `http://localhost:8000` instead of the
-relative `/api` path used in production. Browsers could load the site and users could
-sign up and log in (those flows were served by the existing pages), so the site looked
-healthy. Clicking **Generate** called the user's own machine at `localhost:8000`, which
-had no server listening, and the request failed. No job was created.
+On Friday morning at **10:05 IST**, a new frontend version was deployed manually.
+The deployed frontend was calling `http://localhost:8000/api` instead of the
+production API path. By **10:20 IST**, sign-ups and login were still working, so
+the site looked healthy, but every **Generate Video** click failed because the
+browser tried to reach a server on the user's own machine (`localhost:8000`).
 
-Separately, credit deduction for generation ran through a second API call that still
-reached production and was not protected by the idempotent reserve-then-capture flow.
-Users who clicked Generate were therefore deducted even though their job never ran.
-327 deductions were taken in the incident window with no successful job behind them.
-All 327 were refunded once, and affected users were told.
+Credits were still deducted during the failure. The brief does not explain how
+deduction worked when the browser request failed; **assumption:** credit deduction
+ran through a separate call that still reached production and was not tied to a
+successful generation job. We state this explicitly because the brief leaves the
+mechanism unspecified.
 
-The break lasted from 10:20 (when the broken build replaced the working one) until 14:10
-(when the previous image was restored). A synthetic browser check that clicked Generate
-every minute would have alerted within about two minutes; at the time there was none.
-The first signal was a user complaint at 12:40 UTC.
+The first customer complaint arrived by WhatsApp at **12:40 IST**. At **13:30
+IST**, a developer found that the production frontend was calling
+`http://localhost:8000/api`. At **14:10 IST**, the old version was restored
+manually. The brief records **312 failed generations** in the incident and states
+that credits had **not yet been refunded** at 14:10. Credit reconciliation,
+refunds and user notification are therefore written below as a **proposed plan**,
+not as completed work.
 
 ## Impact
 
-- **Users:** every Generate click between 10:20 and 14:10 failed in the browser. No
-  generation job ran for 3 h 50 min.
-- **Credits:** 327 deductions between 10:05 and 14:10 UTC had no successful job. Users
-  saw their balance drop without receiving output.
-- **Data:** no data loss or exposure. The failure was client-side.
-- **Revenue/trust:** credits were made whole; user trust was the main cost.
+- **Users:** every Generate Video click between 10:20 and 14:10 IST failed. Sign-up
+  and login continued to work, which masked the outage. The brief reports **312
+  failed generations**.
+- **Credits:** credits were still deducted during the failure window. At 14:10 IST
+  the deductions had not been refunded, so affected users had paid for output they
+  did not receive.
+- **Data:** no data loss or exposure is reported in the brief. The failure was in
+  the frontend's API destination.
+- **Trust:** users were charged for failed generations and the outage was detected
+  by a customer rather than by monitoring.
 
-### Credit reconciliation (fictional numbers)
+### What "312 failed generations" means
 
-Deductions in the window **10:05–14:10 UTC** were listed with a join against successful
-jobs, and compared with the failure records from the worker queue.
+The brief gives 312 failed generations but does not specify whether those were
+worker job rows, generation attempts, or records in another system. This
+postmortem does not claim that 312 worker jobs ran: the frontend's own Generate
+request was aimed at `localhost:8000`. For reconciliation, the 312 failures are
+treated as the authoritative failure count to compare against the credit ledger,
+and both counts are investigated if they differ.
 
-| Check | Count | Notes |
-| --- | ---: | --- |
-| Failed job records (worker queue) | 312 | Jobs that were created and then failed |
-| Deductions with no successful job, 10:05–14:10 | 327 | Deductions on wallets in the window |
-| — matched to one of the 312 failed jobs | 312 | Refunded once per deduction |
-| — matched to no failed job (request failed before a job existed) | 15 | Refunded once per deduction |
-| **Total refunded, one per deduction** | **327** | No user was refunded twice for the same deduction |
+## Timeline (IST, from the brief)
 
-The 15-deduction gap is explained by clicks where the deduction call succeeded but the
-job-creation call did not reach production. That is why the refund was driven by the
-**deduction list**, not by the failed-job list: refunding per failed job would have
-missed those 15 users, and joining the two naively could have double-refunded a user who
-retried several times. Each deduction was refunded exactly once, keyed by its ledger ID.
-
-Illustrative query used to produce the list (run read-only first, then as a single
-transaction with a unique refund key per deduction):
-
-```sql
--- 1. Deductions in the window with no successful job.
-SELECT l.id AS deduction_id, l.user_id, l.job_id, l.amount, l.created_at
-FROM credit_ledger l
-LEFT JOIN jobs j ON j.id = l.job_id AND j.status = 'succeeded'
-WHERE l.type = 'deduction'
-  AND l.created_at >= '2026-12-15 10:05:00+00'
-  AND l.created_at <  '2026-12-15 14:10:00+00'
-  AND j.id IS NULL
-ORDER BY l.created_at;
-
--- Expected (fictional): 327 rows.
-
--- 2. Refund once per deduction. The unique key (refund_of_ledger_id) makes a retry a no-op.
-INSERT INTO credit_ledger (id, user_id, job_id, type, amount, refund_of_ledger_id, created_at)
-SELECT gen_random_uuid(), d.user_id, d.job_id, 'refund', d.amount, d.id, now()
-FROM deductions_without_success d
-ON CONFLICT (refund_of_ledger_id) DO NOTHING;
-
-UPDATE wallets w
-SET balance = w.balance + r.total
-FROM (SELECT user_id, SUM(amount) AS total FROM inserted_refunds GROUP BY user_id) r
-WHERE w.user_id = r.user_id;
-```
-
-The production refund was executed once at 14:55 UTC; a re-run inserted 0 rows due to
-the unique constraint. Users received an email and an in-app notice at 15:30 UTC that
-listed the refunded amount.
-
-## Timeline (UTC)
-
-| Time | Event |
+| Time (IST) | Event |
 | --- | --- |
-| 10:05 | Deployment starts. New frontend bundle built with `VITE_API_BASE_URL=http://localhost:8000`, a value from the developer's local environment. |
-| 10:20 | Manual deployment finishes; broken bundle is live. Deploy checklist has no step that clicks Generate in the deployed environment. |
-| 10:21–12:39 | Generate requests from browsers fail at `localhost:8000` and never reach the API. Sign-up and login keep working, so health checks, uptime monitors and the team see green. Deductions continue through the separate deduction call. |
-| 12:40 | First user complaint to support: "Generate does nothing and credits went down." |
-| 12:52 | Support escalates; on-call engineer reproduces with browser dev tools and sees the request to `http://localhost:8000/api/generate` failing with connection refused. |
-| 13:05 | Incident declared SEV-1. **Containment begins:** Generate is disabled via a feature flag on the old API path so no further deductions can occur while the fix is prepared. |
-| 13:20 | Root cause confirmed: bundle was built with a localhost API base. The working previous image is still on the host. |
-| 13:30 | Rollback decision made. Manual rollback is error-prone because images are untagged (`latest`) and the deploy steps live only in shell history. |
-| 13:45 | Previous web image rebuilt from the last known-good commit with the relative `/api` path, tagged `web-2026-12-14`, and pushed. |
-| 14:10 | Rollback complete; Generate works again. Verified by a manual browser test and API call. Incident duration ends. |
-| 14:20–14:55 | Credit reconciliation: 327 deductions listed, compared with 312 failed jobs, refunded once per deduction in a single transaction. |
-| 15:30 | Affected users notified by email and in-app message. |
-| 16:30 | Monitoring confirmed no further failures; incident closed. |
+| **10:05** | A new frontend version is deployed manually on Friday morning. |
+| **10:20** | Sign-ups continue, but every Generate Video click fails. Credits are still deducted. |
+| **12:40** | First customer complaint arrives by WhatsApp. |
+| **13:30** | Developer finds the production frontend is calling `http://localhost:8000/api`. |
+| **14:10** | Old version is restored manually. 312 generations have failed; credits have not yet been refunded. |
 
 ## Root cause
 
-1. **The bundle was built with a machine-specific setting.** The frontend read
-   `VITE_API_BASE_URL`; a developer's local `.env` set it to `http://localhost:8000`.
-   The production build ran in that same shell, and no check rejected a localhost value
-   in the output bundle.
-2. **The deployment was manual and had no post-deploy check.** A human copied files to
-   the web host and confirmed only that the home page loaded. Nothing exercised the
-   Generate action end to end, and the pipeline did not run a smoke test.
-3. **Deduction was decoupled from job creation.** A separate call deducted credits and
-   was not tied to a job record, so it succeeded while generation failed. Credits were
-   not reserved before the work and captured only on success.
+1. **Wrong API destination in the frontend.** The production bundle called
+   `http://localhost:8000/api`. That address resolves to the user's own device, not
+   the production API, so Generate failed in the browser.
+2. **Manual deployment without a user-journey check.** The deployment was performed
+   by hand. Checks confirmed that the site loaded, but nothing exercised the core
+   Generate action against the deployed environment.
+3. **Deduction was decoupled from generation success** (assumption stated above).
+   A separate deduction call could succeed while the browser's generation request
+   failed, so users lost credits without receiving output. The system did not
+   reserve credits first and capture only on success.
 
 ## Detection gap
 
-- The home page, sign-up and login worked, so uptime checks (HTTP 200 on `/`) stayed
-  green. The failure was only visible after a logged-in user clicked Generate.
-- There was no synthetic browser check of the core action and no alert on job
-  throughput. The first 401/failed request from a real browser was never sent to the
-  API, so server-side error-rate alerts would not have fired either.
-- The gap between the break (10:20) and the first complaint (12:40) was **2 h 20 min**.
+- The site's public pages, sign-up and login still worked, so a simple "is the
+  homepage up?" check stayed green. The break was only visible when a signed-in
+  user clicked Generate Video.
+- There was no synthetic browser check of the Generate action and no alert on
+  failed generation rate or failed user journeys.
+- The gap between failures starting (10:20) and the first complaint (12:40) was
+  **2 h 20 min**. The gap between deployment (10:05) and complaint was 2 h 35 min.
+
+## Credit reconciliation and refund plan (proposed)
+
+At 14:10 IST credits had **not** been refunded. The following plan identifies
+affected users, reconciles credits and refunds each affected deduction once. It is
+a proposed procedure for the fictional incident, not a claim that it was already
+executed.
+
+1. **Freeze the evidence window.** Use 10:05–14:10 IST (the deployment start to the
+   restore) as the search window; the failure period in the brief is 10:20–14:10.
+2. **List deductions without a successful generation.** Select every credit
+   deduction in the window that has no successful generation job attached. Keep
+   the unique deduction/ledger ID, user ID, job ID if any, amount and timestamp.
+3. **Compare with the 312 failures.** Match the deduction list against the 312
+   failed-generation records. Investigate any deduction with no matching failure
+   (for example, a deduction call that succeeded before a job record existed) and
+   any failure with no deduction. Do not assume the two sets are identical.
+4. **Refund once per unique deduction.** Insert one refund keyed uniquely by the
+   original deduction ID so a retry is a no-op. Update the wallet balance in the
+   same transaction and verify the ledger totals afterwards.
+5. **Notify affected users.** Send an email and in-app notice listing the refunded
+   amount, and record the reconciliation query, counts and approver in the incident
+   ticket.
+
+Illustrative SQL for the assumed legacy deduction table (this repository's schema
+uses a different reserve/capture/release ledger, so table names are illustrative):
+
+```sql
+-- 1. Read-only list of deductions in the incident window with no successful job.
+SELECT d.id AS deduction_id, d.user_id, d.job_id, d.amount, d.created_at
+FROM billing_deductions d
+LEFT JOIN jobs j ON j.id = d.job_id AND j.status = 'succeeded'
+WHERE d.created_at >= TIMESTAMPTZ '2026-12-18 10:05:00+05:30'
+  AND d.created_at <  TIMESTAMPTZ '2026-12-18 14:10:00+05:30'
+  AND j.id IS NULL
+ORDER BY d.created_at;
+
+-- 2. After review, refund once per deduction ID.
+INSERT INTO billing_refunds (id, deduction_id, user_id, amount, created_at)
+SELECT gen_random_uuid(), d.deduction_id, d.user_id, d.amount, now()
+FROM reviewed_deductions d
+ON CONFLICT (deduction_id) DO NOTHING;
+```
 
 ## What went well
 
-- Once reported, the on-call engineer reproduced the failure in 12 minutes using
-  browser dev tools.
-- Disabling Generate at 13:05 stopped further credit deductions while the fix was
-  prepared.
-- The refund was driven by the deduction ledger, reconciled against failed jobs, and
-  applied exactly once with a unique key. No user was missed or double-refunded.
+- The customer complaint at 12:40 gave support a concrete symptom: Generate fails
+  and credits go down.
+- Once the developer inspected the frontend at 13:30, the wrong
+  `http://localhost:8000/api` destination was identified directly.
+- Restoring the previous version at 14:10 brought the old, working frontend back
+  within 40 minutes of root cause being found.
 
 ## What went badly
 
-- A manual deployment with no automated check allowed a localhost build to reach
-  production.
-- Manual rollback took 40 minutes because images were untagged and the process was
-  undocumented.
-- Credits were taken before work was guaranteed, violating the "failed jobs cost
-  nothing" rule.
-- There was no alert for the core user journey; users were the monitoring system.
+- A manual deployment with no end-to-end check allowed a build pointing at
+  `localhost:8000` to reach production.
+- Sign-up/login working gave false confidence; the core Generate journey was not
+  monitored.
+- Credits were deducted without a successful generation and were still not
+  refunded when service was restored.
+- Detection took 2 h 20 min after failures began, and recovery took 40 min after
+  root cause was known.
 
-## Action items
+## Corrective actions
 
-| # | Action | Owner | Priority | Status in this repo |
+Actions marked **Proposed** are recommendations for the fictional incident;
+actions marked **Implemented in this repo** map to controls built for this
+assignment.
+
+| # | Action | Owner | Priority | Status |
 | --- | --- | --- | --- | --- |
-| 1 | Frontend calls the relative `/api` path; no API host in the bundle. | Frontend lead | P0 | Done: `web/app.js` uses relative paths; nginx proxies `/api` |
-| 2 | CI check that fails if the built bundle contains `localhost`, `127.0.0.1` or `:8000`. | DevOps | P0 | Done: bundle guard job in CI and the same check in `tests/smoke.py` |
-| 3 | Automated deploy with a post-deploy end-to-end smoke test; restore previous tag on failure. | DevOps | P0 | Done: `infra/deploy.sh` builds tag from commit, migrates, smoke-tests, rolls back |
-| 4 | Synthetic browser check clicking Generate every 60 s, with an alert if it fails or stops reporting for 2 minutes. | DevOps / SRE | P0 | Done: `monitoring/synthetic/synthetic.py`, `GenerateBroken` alert |
-| 5 | Reserve credits before work, capture only on success, release on failure; unique ledger row per job and type. | Backend lead | P0 | Done: `app/credits.py`, `credit_ledger` unique `(job_id, type)` and tests |
-| 6 | One-command rollback to the previous tag, documented. | DevOps | P1 | Done: `infra/rollback.sh`, `docs/runbooks/deploy-rollback.md` |
-| 7 | Reconcile credits with a read-only query, refund by ledger ID exactly once, and notify users. | Backend lead + Support | P1 | Process documented above; ledger unique keys support idempotent refunds |
-| 8 | Retire the separate deduction call; all credit changes go through jobs. | Backend lead | P1 | Done: API has no standalone deduction endpoint |
-| 9 | Alert on worker count, queue age, 5xx rate and job failure rate. | DevOps | P1 | Done: `monitoring/prometheus/alerts.yml` |
+| 1 | Frontend uses the relative `/api` path; no API host or localhost value in the bundle. | Frontend lead | P0 | Implemented in this repo: `web/app.js`, nginx `/api` proxy |
+| 2 | CI check blocks `localhost`, `127.0.0.1`, `0.0.0.0` or `:8000` in the frontend bundle. | DevOps | P0 | Implemented in this repo: `scripts/bundle_guard.py`, CI bundle job |
+| 3 | Automated deploy runs an end-to-end smoke test; restore the previous image tag on failure. | DevOps | P0 | Implemented in this repo: `infra/deploy.sh`, `tests/smoke.py` |
+| 4 | Synthetic browser check clicks Generate every 60 s; alert if it fails or stops reporting for 2 minutes. | DevOps / SRE | P0 | Implemented in this repo: `monitoring/synthetic/`, `GenerateBroken` alert (demo fired in 174 s) |
+| 5 | Reserve credits before work, capture only on success, release on failure; one ledger row per job and type. | Backend lead | P0 | Implemented in this repo: `app/credits.py`, unique `credit_ledger(job_id, type)` |
+| 6 | One-command rollback to the previous release tag, documented. | DevOps | P1 | Implemented in this repo: `infra/rollback.sh`, `docs/runbooks/deploy-rollback.md` |
+| 7 | Reconcile affected deductions against failed generations, refund once per unique deduction, and notify users. | Backend lead + Support | P0 | **Proposed** plan above; not executed in this fictional exercise |
+| 8 | Retire the separate deduction call; every credit change must be tied to a job state transition. | Backend lead | P1 | Implemented in this repo: no standalone deduction endpoint |
+| 9 | Alert on repeated auth failures, abnormal request volume, worker count, queue age, 5xx rate and job failure rate. | DevOps | P1 | Implemented in this repo: `monitoring/prometheus/alerts.yml` and incident-response runbook |
 
 ## Lessons
 
-1. **Test the user journey, not the home page.** Health checks that only prove a page
-   loads gave false confidence for 2 h 20 min.
-2. **Money must move with the job.** Reserving first and capturing on success makes a
-   failed job free by construction, not by after-the-fact refunds.
-3. **Make the safe path the easy path.** Relative API paths, a bundle check, a smoke
-   test and a one-command rollback remove the manual steps where this incident started.
-4. **Reconcile against the ledger.** Refunding per failed job would have missed 15 users;
-   refunding without a unique key risks paying twice.
+1. **Test the user journey, not the home page.** Health checks that prove only a
+   page loads missed a fully broken Generate action for 2 h 20 min.
+2. **Money must move with the job.** Reserving first and capturing only on success
+   makes a failed generation free by construction, instead of relying on
+   after-the-fact refunds.
+3. **Make the safe path the easy path.** Relative API paths, a bundle guard, an
+   automated smoke test, a synthetic check and a one-command rollback remove the
+   manual steps where this incident started.
+4. **Reconcile against the ledger, then refund once.** Match deductions to failed
+   generations, investigate gaps, and key each refund to a unique deduction ID so
+   retries cannot pay a user twice.

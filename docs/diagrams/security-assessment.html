@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>EDXSO AI Studio — Security Assessment</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: #eef2f7; color: #0f172a;
+    font-family: "Segoe UI", Arial, sans-serif; }
+  body { width: 1600px; padding: 36px 40px 32px; }
+  .hero { background: linear-gradient(115deg, #0b1220 0%, #172554 70%, #1e3a8a 100%);
+    color: #fff; border-radius: 16px; padding: 26px 32px 24px; margin-bottom: 20px;
+    display: flex; justify-content: space-between; align-items: flex-start; gap: 24px; }
+  .hero h1 { margin: 0 0 7px; font-size: 31px; letter-spacing: .2px; }
+  .hero p { margin: 0; font-size: 14px; line-height: 1.45; color: #cbd5e1; max-width: 920px; }
+  .hero .tag { background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.25);
+    padding: 8px 13px; border-radius: 999px; font-size: 12px; color: #e2e8f0; white-space: nowrap; }
+  .hero .meta { font-size: 12px; color: #93c5fd; margin-top: 8px; }
+  h2 { font-size: 19px; margin: 22px 0 11px; color: #0f172a; display: flex; align-items: center; gap: 9px; }
+  h2 .num { display: inline-flex; width: 26px; height: 26px; border-radius: 8px;
+    background: #1e3a8a; color: #fff; font-size: 14px; align-items: center; justify-content: center; }
+  h2 .hint { font-size: 12px; font-weight: 400; color: #64748b; margin-left: 4px; }
+  .legend { display: flex; gap: 10px; flex-wrap: wrap; margin: -2px 0 12px; font-size: 11.5px; color: #475569; }
+  .legend span { background: #fff; border: 1px solid #d7dee9; border-radius: 999px; padding: 4px 10px; }
+  .surface-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 13px; }
+  .asset-card { background: #fff; border: 1px solid #d5dde8; border-radius: 12px;
+    padding: 13px 15px 12px; border-top: 4px solid #64748b; display: flex; flex-direction: column; gap: 7px; }
+  .asset-card.edge { border-top-color: #d97706; }
+  .asset-card.app { border-top-color: #2563eb; }
+  .asset-card.data { border-top-color: #059669; }
+  .asset-card.ops { border-top-color: #64748b; }
+  .card-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+  .card-head .name { font-size: 15.5px; font-weight: 700; }
+  .zone { font-size: 10px; font-weight: 700; letter-spacing: .6px; text-transform: uppercase;
+    padding: 3px 7px; border-radius: 5px; white-space: nowrap; }
+  .zone.edge { background: #fff2df; color: #9a4b00; }
+  .zone.app { background: #e5efff; color: #1d4ed8; }
+  .zone.data { background: #dff7ea; color: #047857; }
+  .zone.ops { background: #e8edf4; color: #475569; }
+  .row { display: grid; grid-template-columns: 68px 1fr; gap: 6px; font-size: 11.9px; line-height: 1.34; }
+  .label { font-size: 9.5px; font-weight: 800; letter-spacing: .7px; color: #64748b; padding-top: 2px; }
+  .row .val { color: #1e293b; }
+  .chips { display: flex; flex-wrap: wrap; gap: 4px; }
+  .chip { font-size: 10.2px; background: #f1f5f9; border: 1px solid #dbe3ee; border-radius: 5px;
+    padding: 2px 6px; color: #334155; line-height: 1.25; }
+  .chip.red { background: #fef2f2; border-color: #fecaca; color: #991b1b; }
+  .chip.green { background: #ecfdf5; border-color: #a7f3d0; color: #065f46; }
+  .chip.amber { background: #fffbeb; border-color: #fde68a; color: #92400e; }
+  .evidence { font-family: Consolas, "Courier New", monospace; font-size: 10.1px; color: #475569;
+    word-break: break-word; line-height: 1.35; }
+  .risk-line { font-size: 11.4px; color: #334155; margin-top: auto; padding-top: 7px;
+    border-top: 1px dashed #dbe3ee; }
+  .risk-line b { color: #047857; }
+  .risk-line .residual { color: #64748b; }
+  .two-col { display: grid; grid-template-columns: 1.02fr .98fr; gap: 15px; align-items: stretch; }
+  .panel { background: #fff; border: 1px solid #d5dde8; border-radius: 12px; padding: 14px 16px; }
+  .panel-title { font-size: 13.5px; font-weight: 700; margin: 0 0 10px; color: #0f172a; }
+  .heatmaps { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .heat-title { font-size: 11px; font-weight: 700; margin: 0 0 6px; color: #475569; text-transform: uppercase; letter-spacing: .5px; }
+  .matrix { display: grid; grid-template-columns: 34px 1fr 1fr 1fr; grid-template-rows: 20px 1fr 1fr 1fr;
+    gap: 4px; }
+  .axis { font-size: 9.5px; color: #64748b; display: flex; align-items: center; justify-content: center; text-align: center; }
+  .axis.row { writing-mode: vertical-rl; transform: rotate(180deg); }
+  .cell { border-radius: 6px; padding: 5px 4px; min-height: 56px; display: flex; flex-direction: column; gap: 3px; align-items: flex-start; }
+  .cell.red { background: #fee2e2; border: 1px solid #fca5a5; }
+  .cell.orange { background: #ffedd5; border: 1px solid #fdba74; }
+  .cell.yellow { background: #fef9c3; border: 1px solid #fde047; }
+  .cell.green { background: #dcfce7; border: 1px solid #86efac; }
+  .cell .mini { font-size: 9.5px; font-weight: 700; padding: 2px 5px; border-radius: 4px;
+    background: rgba(255,255,255,.75); color: #1e293b; }
+  .cell .mini.fixed { background: #dcfce7; color: #166534; }
+  .heat-note { font-size: 10.5px; color: #64748b; margin-top: 7px; line-height: 1.35; }
+  .findings { display: grid; grid-template-columns: 1fr; gap: 7px; }
+  .finding { display: grid; grid-template-columns: 55px 1fr 72px 22px 72px; gap: 8px;
+    align-items: center; border: 1px solid #e2e8f0; border-radius: 8px; padding: 6px 9px; font-size: 11.2px; }
+  .finding .fid { font-weight: 800; color: #0f172a; }
+  .sev { font-size: 10px; font-weight: 800; border-radius: 5px; padding: 3px 6px; text-align: center; text-transform: uppercase; }
+  .sev.high { background: #fee2e2; color: #991b1b; }
+  .sev.medium { background: #ffedd5; color: #9a3412; }
+  .sev.low { background: #fef9c3; color: #854d0e; }
+  .sev.fixed { background: #dcfce7; color: #166534; }
+  .finding .arrow { color: #64748b; font-weight: 700; text-align: center; }
+  .beforeafter { display: grid; grid-template-columns: 1fr 1fr; gap: 13px; }
+  .ba-card { background: #fff; border: 1px solid #d5dde8; border-radius: 12px; padding: 13px 15px; }
+  .ba-head { display: flex; align-items: center; gap: 8px; margin-bottom: 9px; }
+  .ba-head .fid { font-size: 12px; font-weight: 800; background: #0f172a; color: #fff; border-radius: 5px; padding: 3px 7px; }
+  .ba-head .title { font-size: 13.5px; font-weight: 700; }
+  .ba-grid { display: grid; grid-template-columns: 62px 1fr; gap: 5px 8px; font-size: 11.5px; line-height: 1.35; }
+  .ba-grid .tag { font-size: 9.5px; font-weight: 800; letter-spacing: .5px; text-transform: uppercase; padding-top: 2px; }
+  .tag.before { color: #b91c1c; }
+  .tag.after { color: #047857; }
+  .tag.ev { color: #64748b; }
+  .ba-grid .before-text { color: #7f1d1d; }
+  .ba-grid .after-text { color: #065f46; }
+  .ba-grid .evidence { font-size: 10.1px; }
+  .footer { margin-top: 18px; background: #e2e8f0; border: 1px solid #cbd5e1; border-radius: 10px;
+    padding: 11px 15px; font-size: 11.2px; line-height: 1.45; color: #334155; }
+  .footer b { color: #0f172a; }
+</style>
+</head>
+<body>
+
+<div class="hero">
+  <div>
+    <h1>Security Assessment — Attack Surface, Threats, Controls &amp; Evidence</h1>
+    <p>EDXSO AI Studio (synthetic demo) · Internet → Cloudflare edge → private Docker Compose stack → Postgres/Redis.
+       Each asset is mapped to its threats, controls, evidence files and residual risk; before/after retests are shown for fixed findings.</p>
+    <div class="meta">Scope: this host (<code>D:\projects\edxso</code>), public hostname <code>https://edxso-1.thedeploymentlab.app</code>, user-owned Cloudflare zone · testing with synthetic accounts only</div>
+  </div>
+  <div class="tag">Assignment 1 · Part B visual security assessment</div>
+</div>
+
+<h2><span class="num">1</span> Attack-surface map <span class="hint">asset → threat → control → evidence</span></h2>
+<div class="legend">
+  <span><b>Edge</b> — untrusted input meets Cloudflare</span>
+  <span><b>Application</b> — web bundle + authenticated API</span>
+  <span><b>Data</b> — Postgres + Redis + workers</span>
+  <span><b>Operations</b> — host, monitoring, repo &amp; CI</span>
+  <span>✅ fixed &amp; retested finding</span>
+</div>
+
+<div class="surface-grid">
+  <div class="asset-card edge">
+    <div class="card-head"><span class="name">Cloudflare edge</span><span class="zone edge">Public entry</span></div>
+    <div class="row"><div class="label">ASSET</div><div class="val">Public hostname <code>edxso-1.thedeploymentlab.app</code>; tunnel; edge WAF &amp; rate limit</div></div>
+    <div class="row"><div class="label">THREATS</div><div class="val"><div class="chips"><span class="chip red">Scanner / bot abuse</span><span class="chip red">Bulk API scraping</span><span class="chip red">Login brute force</span><span class="chip">Origin IP exposure</span></div></div></div>
+    <div class="row"><div class="label">CONTROLS</div><div class="val"><div class="chips"><span class="chip">TLS + DDoS</span><span class="chip">Browser Integrity Check</span><span class="chip">Custom WAF <code>edxso-block-api-scanners</code></span><span class="chip">Rate limit <code>edxso-api-rate-limit</code> 80 req/10 s per IP</span><span class="chip">Tunnel only — no inbound port</span></div></div></div>
+    <div class="row"><div class="label">EVIDENCE</div><div class="evidence">evidence/cloudflare/security-analytics-*.png · rate-limit-block.png · waf-block.png · custom-waf-rule-response.txt</div></div>
+    <div class="risk-line"><b>F-05 / F-06 fixed</b> · <span class="residual">Residual: literal WAF patterns miss URL-encoded payloads; login/register rely on edge limits (limitation)</span></div>
+  </div>
+
+  <div class="asset-card app">
+    <div class="card-head"><span class="name">Web &amp; frontend bundle</span><span class="zone app">Application</span></div>
+    <div class="row"><div class="label">ASSET</div><div class="val"><code>web/index.html</code>, <code>app.js</code>, <code>style.css</code>; nginx static server and <code>/api</code> proxy</div></div>
+    <div class="row"><div class="label">THREATS</div><div class="val"><div class="chips"><span class="chip red">Secret / config leak</span><span class="chip red">Localhost API misconfig</span><span class="chip">Business rules in bundle</span><span class="chip">XSS / token theft</span></div></div></div>
+    <div class="row"><div class="label">CONTROLS</div><div class="val"><div class="chips"><span class="chip">Relative <code>/api</code> only</span><span class="chip">No secrets in bundle (CI guard)</span><span class="chip">Strict CSP, no inline JS</span><span class="chip">X-Frame-Options DENY, nosniff, no-referrer</span><span class="chip"><code>textContent</code> rendering; JWT in sessionStorage</span></div></div></div>
+    <div class="row"><div class="label">EVIDENCE</div><div class="evidence">evidence/scans/bundle-guard.txt · evidence/frontend/network-capture.json · evidence/security/after-headers.txt</div></div>
+    <div class="risk-line"><b>Bundle guard PASS</b> · <span class="residual">Residual: XSS could read sessionStorage token; mitigated by CSP and no inline scripts</span></div>
+  </div>
+
+  <div class="asset-card app">
+    <div class="card-head"><span class="name">API auth &amp; endpoints</span><span class="zone app">Application</span></div>
+    <div class="row"><div class="label">ASSET</div><div class="val">FastAPI <code>/api/auth/*</code>, <code>/api/me</code>, <code>/api/generate</code>, <code>/api/jobs</code>, <code>/api/jobs/{id}</code>; user/admin roles</div></div>
+    <div class="row"><div class="label">THREATS</div><div class="val"><div class="chips"><span class="chip red">BOLA / IDOR</span><span class="chip red">API scraping / abuse</span><span class="chip red">Brute force</span><span class="chip">Unauthenticated access</span></div></div></div>
+    <div class="row"><div class="label">CONTROLS</div><div class="val"><div class="chips"><span class="chip">Argon2 + 15-min HS256 JWT (issuer check)</span><span class="chip">Owner/admin checks; foreign → 404</span><span class="chip">Role read from DB per request</span><span class="chip">Per-user Redis limits: generate 20/min, reads 150/min, me 120/min</span><span class="chip">Page cap 50; 429 + Retry-After</span></div></div></div>
+    <div class="row"><div class="label">EVIDENCE</div><div class="evidence">tests/test_auth.py · tests/test_security.py · evidence/scraping/before.json → after.json · prometheus-alerts.json</div></div>
+    <div class="risk-line"><b>F-02 fixed</b> · <span class="residual">Residual: Redis limiter fails open (warning); login/register have no in-app per-user limit (edge rule + alert cover)</span></div>
+  </div>
+
+  <div class="asset-card data">
+    <div class="card-head"><span class="name">Postgres data layer</span><span class="zone data">Data</span></div>
+    <div class="row"><div class="label">ASSET</div><div class="val">Tables <code>users</code>, <code>wallets</code>, <code>jobs</code>, <code>credit_ledger</code>; owner &amp; app roles</div></div>
+    <div class="row"><div class="label">THREATS</div><div class="val"><div class="chips"><span class="chip red">Cross-user data leak</span><span class="chip red">Over-privileged API role</span><span class="chip">RLS bypass</span><span class="chip">Direct DB access</span></div></div></div>
+    <div class="row"><div class="label">CONTROLS</div><div class="val"><div class="chips"><span class="chip">Non-owner <code>edxso_api</code> NOBYPASSRLS</span><span class="chip">FORCE RLS on all four tables</span><span class="chip">SECURITY DEFINER helpers + <code>app.user_id</code></span><span class="chip">Least-privilege worker/exporter roles</span><span class="chip">Private network, no published port</span></div></div></div>
+    <div class="row"><div class="label">EVIDENCE</div><div class="evidence">evidence/security/before-db-access.json → after-db-access.json · port-scan.txt · tests/test_security.py</div></div>
+    <div class="risk-line"><b>F-01 fixed</b> · <span class="residual">Residual: owner role remains for migrations/admin only; Postgres/Redis TLS not configured inside private network</span></div>
+  </div>
+
+  <div class="asset-card data">
+    <div class="card-head"><span class="name">Queue, workers &amp; credits</span><span class="zone data">Data</span></div>
+    <div class="row"><div class="label">ASSET</div><div class="val">Redis 7 (RQ queue, rate-limit counters), RQ workers, reconciler, credit ledger</div></div>
+    <div class="row"><div class="label">THREATS</div><div class="val"><div class="chips"><span class="chip red">Double charge / credit abuse</span><span class="chip">Stuck / lost jobs</span><span class="chip">Queue flooding</span><span class="chip">Overspend race</span></div></div></div>
+    <div class="row"><div class="label">CONTROLS</div><div class="val"><div class="chips"><span class="chip">Idempotency-Key per user</span><span class="chip">Reserve → capture on success / release on failure</span><span class="chip">Unique <code>credit_ledger(job_id, type)</code></span><span class="chip">Heartbeats + reconciler every 60 s</span><span class="chip">Private network only</span></div></div></div>
+    <div class="row"><div class="label">EVIDENCE</div><div class="evidence">evidence/tests/pytest-after.txt (29 passed) · evidence/loadtest/ · docs/load-test.md</div></div>
+    <div class="risk-line"><b>Tests PASS</b> · <span class="residual">Residual: single-host Compose; Redis AOF/Postgres volumes local; synthetic jobs share the queue</span></div>
+  </div>
+
+  <div class="asset-card ops">
+    <div class="card-head"><span class="name">Host, monitoring &amp; repo/CI</span><span class="zone ops">Operations</span></div>
+    <div class="row"><div class="label">ASSET</div><div class="val">Docker host ports, Prometheus/Grafana/Alertmanager/alert-sink, Git repo, CI pipeline, secrets in <code>.env</code></div></div>
+    <div class="row"><div class="label">THREATS</div><div class="val"><div class="chips"><span class="chip red">Exposed admin ports</span><span class="chip red">Secret committed to Git</span><span class="chip">Vulnerable dependencies</span><span class="chip">Vulnerable base images</span></div></div></div>
+    <div class="row"><div class="label">CONTROLS</div><div class="val"><div class="chips"><span class="chip">Loopback-only UIs; DB/Redis ports unpublished</span><span class="chip"><code>.env</code> ignored; Gitleaks full history</span><span class="chip">pip-audit gate; Trivy app+web gate</span><span class="chip">Bundle guard; 8 Prometheus alerts</span><span class="chip">Incident-response runbook</span></div></div></div>
+    <div class="row"><div class="label">EVIDENCE</div><div class="evidence">evidence/security/port-scan.txt · evidence/scans/gitleaks.json · pip-audit-gate.txt · trivy-gate.txt · evidence/alert-demo/</div></div>
+    <div class="risk-line"><b>F-03 / F-04 fixed</b> · <span class="residual">Residual: local <code>.env</code> not a secret manager; Files row skipped (no file upload feature)</span></div>
+  </div>
+</div>
+
+<h2><span class="num">2</span> Findings risk heatmap <span class="hint">before remediation vs. after retest</span></h2>
+<div class="two-col">
+  <div class="panel">
+    <p class="panel-title">Risk matrix — likelihood × impact</p>
+    <div class="heatmaps">
+      <div>
+        <div class="heat-title">Before (baseline)</div>
+        <div class="matrix">
+          <div></div><div class="axis">Low likely</div><div class="axis">Medium likely</div><div class="axis">High likely</div>
+          <div class="axis row">High impact</div>
+          <div class="cell orange"></div>
+          <div class="cell red"><span class="mini">F-01</span><span class="mini">F-04</span></div>
+          <div class="cell red"><span class="mini">F-02</span></div>
+          <div class="axis row">Medium impact</div>
+          <div class="cell yellow"></div>
+          <div class="cell orange"><span class="mini">F-03</span><span class="mini">F-05</span></div>
+          <div class="cell orange"></div>
+          <div class="axis row">Low impact</div>
+          <div class="cell green"><span class="mini">F-06</span></div>
+          <div class="cell yellow"></div>
+          <div class="cell yellow"></div>
+        </div>
+      </div>
+      <div>
+        <div class="heat-title">After (retested)</div>
+        <div class="matrix">
+          <div></div><div class="axis">Low likely</div><div class="axis">Medium likely</div><div class="axis">High likely</div>
+          <div class="axis row">High impact</div>
+          <div class="cell green"><span class="mini fixed">F-01 ✓</span><span class="mini fixed">F-04 ✓</span></div>
+          <div class="cell green"><span class="mini fixed">F-02 ✓</span></div>
+          <div class="cell green"></div>
+          <div class="axis row">Medium impact</div>
+          <div class="cell green"><span class="mini fixed">F-03 ✓</span><span class="mini fixed">F-05 ✓</span></div>
+          <div class="cell green"><span class="mini fixed">F-06 ✓</span></div>
+          <div class="cell green"></div>
+          <div class="axis row">Low impact</div>
+          <div class="cell green"></div>
+          <div class="cell green"></div>
+          <div class="cell green"></div>
+        </div>
+      </div>
+    </div>
+    <div class="heat-note">Each finding is moved to the green residual-risk cell after its fix was retested and evidence saved. Residual risks and limits are recorded in the asset cards and <code>docs/security.md</code>.</div>
+  </div>
+  <div class="panel">
+    <p class="panel-title">Findings register — severity before → status after retest</p>
+    <div class="findings">
+      <div class="finding"><span class="fid">F-01</span><span>API connects as DB superuser / BYPASSRLS; RLS bypassed</span><span class="sev high">High</span><span class="arrow">→</span><span class="sev fixed">Fixed</span></div>
+      <div class="finding"><span class="fid">F-02</span><span>No per-user rate limit; scraping unbounded</span><span class="sev high">High</span><span class="arrow">→</span><span class="sev fixed">Fixed</span></div>
+      <div class="finding"><span class="fid">F-03</span><span>Fixable critical CVEs in web image (Trivy blocked)</span><span class="sev medium">Medium</span><span class="arrow">→</span><span class="sev fixed">Fixed</span></div>
+      <div class="finding"><span class="fid">F-04</span><span>Stale <code>:dev</code> images served after hardened deploy</span><span class="sev high">High</span><span class="arrow">→</span><span class="sev fixed">Fixed</span></div>
+      <div class="finding"><span class="fid">F-05</span><span>No Cloudflare edge rate-limiting rule on <code>/api/</code></span><span class="sev medium">Medium</span><span class="arrow">→</span><span class="sev fixed">Fixed</span></div>
+      <div class="finding"><span class="fid">F-06</span><span>No explicit custom WAF rule (BIC blocked earlier 403s)</span><span class="sev low">Low</span><span class="arrow">→</span><span class="sev fixed">Fixed</span></div>
+    </div>
+  </div>
+</div>
+
+<h2><span class="num">3</span> Before / after retest evidence <span class="hint">four fixed findings, measured on the deployed stack</span></h2>
+<div class="beforeafter">
+  <div class="ba-card">
+    <div class="ba-head"><span class="fid">F-01</span><span class="title">Database least privilege &amp; row-level security</span></div>
+    <div class="ba-grid">
+      <div class="tag before">Before</div><div class="before-text">API pool connected as superuser owner <code>edxso</code> (<code>rolsuper=true</code>, <code>rolbypassrls=true</code>); raw API pool could see all jobs/users.</div>
+      <div class="tag after">After</div><div class="after-text">App role <code>edxso_api</code> is non-owner, <code>NOBYPASSRLS</code>, <code>rls_enforced=true</code>; raw pool sees <b>0 jobs</b>; user B sees <b>0 jobs / 0 ledger rows</b> for A; A sees 1; foreign job → <b>404</b>.</div>
+      <div class="tag ev">Evidence</div><div class="evidence">evidence/security/before-db-access.json → after-db-access.json; tests/test_security.py</div>
+    </div>
+  </div>
+
+  <div class="ba-card">
+    <div class="ba-head"><span class="fid">F-02</span><span class="title">Per-user scraping limits &amp; alerting</span></div>
+    <div class="ba-grid">
+      <div class="tag before">Before</div><div class="before-text">Generate flood <b>25 × 202, 0 × 429</b>; read flood <b>180 × 200, 0 × 429</b>; <code>defended=false</code>, no scraping alert.</div>
+      <div class="tag after">After</div><div class="after-text">Generate <b>20 × 202 + 5 × 429</b> (<code>Retry-After: 58</code>); reads <b>148 × 200 + 32 × 429</b> (<code>Retry-After: 51</code>); <code>defended=true</code>; <code>ScrapingRateLimited</code> fired at 11:25:54Z and routed to chat.</div>
+      <div class="tag ev">Evidence</div><div class="evidence">evidence/scraping/before.json → after.json; prometheus-alerts.json; alertmanager-alerts.json</div>
+    </div>
+  </div>
+
+  <div class="ba-card">
+    <div class="ba-head"><span class="fid">F-05</span><span class="title">Cloudflare edge rate limit on /api/</span></div>
+    <div class="ba-grid">
+      <div class="tag before">Before</div><div class="before-text">240-request burst over ~8 s returned <b>240 × 401</b> and <b>0 × 429</b>; no edge block.</div>
+      <div class="tag after">After</div><div class="after-text">240-request repeat burst returned <b>124 × 401 + 116 × 429</b>; 160-request probe returned <b>84 × 401 + 76 × 429</b>; first 429 has <code>Retry-After: 10</code>, error code <b>1015</b>; Security Analytics shows <b>250 rate-limit blocks</b>.</div>
+      <div class="tag ev">Evidence</div><div class="evidence">evidence/cloudflare/rate-limit-burst-before.txt → rate-limit-burst.txt; rate-limit-429-response.txt; rate-limit-block.png; security-analytics-*.png</div>
+    </div>
+  </div>
+
+  <div class="ba-card">
+    <div class="ba-head"><span class="fid">F-06</span><span class="title">Custom WAF rule edxso-block-api-scanners</span></div>
+    <div class="ba-grid">
+      <div class="tag before">Before</div><div class="before-text">Security Analytics: <b>Custom rule requests 0</b>; earlier sqlmap 403s (error 1010) came from Browser Integrity Check.</div>
+      <div class="tag after">After</div><div class="after-text">Normal UA <code>GET /api/jobs?file=../../etc/passwd</code> → <b>403</b>; sqlmap/Nikto UA → <b>403</b>; normal UA <code>/api/jobs</code> → <b>401</b>; <code>/healthz</code> → <b>200</b>; 5 Custom-rules Block events captured (Rule ID <code>b9f66a1d379a46f0bf2309f67f3482ad</code>).</div>
+      <div class="tag ev">Evidence</div><div class="evidence">evidence/cloudflare/security-analytics-*.png; custom-waf-rule-response.txt; waf-block.png</div>
+    </div>
+  </div>
+</div>
+
+<div class="footer">
+  <b>Read with:</b> <code>docs/security.md</code> (full method, route map and findings register) · <code>docs/diagrams/trust-boundaries.md</code> (trust-boundary diagram) · <code>docs/evidence/</code> (raw probes, scans, screenshots). &nbsp;
+  <b>Other fixed findings:</b> F-03 (web image upgraded after Trivy blocked 3 fixable critical CVEs; re-scan PASS), F-04 (deploy standardised on tagged images through <code>deploy.sh</code>; all app containers verified on tag <code>4274ff2b7cb4</code>). &nbsp;
+  <b>Files row:</b> intentionally skipped — this demo has no file upload/storage feature. &nbsp;
+  <b>Limitations:</b> Cloudflare WAF literal patterns do not match URL-encoded traversal/SQLi; app validation/parameterised SQL covers those; login/register use edge limits; Redis limiter fails open; monitoring UIs are loopback-only; single-host Compose.
+</div>
+
+</body>
+</html>
